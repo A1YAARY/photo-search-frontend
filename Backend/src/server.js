@@ -4,6 +4,9 @@ import cookieParser from "cookie-parser";
 import { config } from "./config.js";
 import { initDb } from "./db.js";
 import { authRouter } from "./routes/auth.js";
+import { eventsRouter } from "./routes/events.js";
+import { searchRouter } from "./routes/search.js";
+import { photosRouter } from "./routes/photos.js";
 
 const app = express();
 
@@ -27,6 +30,9 @@ app.use(cookieParser());
 // ── Routes ────────────────────────────────────────────────────────────────────
 
 app.use("/api/auth", authRouter);
+app.use("/api/events", eventsRouter);
+app.use("/api/search", searchRouter);
+app.use("/api/photos", photosRouter);
 
 app.get("/api/health", (_req, res) => res.json({ status: "ok" }));
 

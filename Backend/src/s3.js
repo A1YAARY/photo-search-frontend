@@ -49,6 +49,27 @@ export async function uploadBase64Image(dataUrl, userId) {
 }
 
 /**
+ * Upload a base64 data-URL to a specific S3 key.
+ */
+export async function uploadToS3(dataUrl, key) {
+  const match = dataUrl.match(/^data:(?<mime>image\/[a-zA-Z+]+);base64,(?<data>.+)$/);
+  if (!match) throw new Error("Invalid base64 data URL");
+
+  const { mime, data } = match.groups;
+  const buffer = Buffer.from(data, "base64");
+
+  await s3.send(
+    new PutObjectCommand({
+      Bucket: config.aws.bucketName,
+      Key: key,
+      Body: buffer,
+      ContentType: mime,
+    })
+  );
+  return key;
+}
+
+/**
  * Generate a presigned GET URL valid for 1 hour.
  * Returns null on failure.
  */

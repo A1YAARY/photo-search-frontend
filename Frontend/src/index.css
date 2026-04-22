@@ -1,0 +1,84 @@
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --radius: 1rem;
+  --surface: #060e20;
+  --surface-container: #0f1930;
+  --surface-container-high: #141f38;
+  --surface-container-highest: #192540;
+  --brand-primary: #a3a6ff;
+  --brand-secondary: #c180ff;
+  --brand-tertiary: #ff6daf;
+  --brand-on-container: #0a0081;
+  --brand-error: #ff6e84;
+}
+
+html, body, #root { height: 100%; }
+
+body {
+  margin: 0;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background-color: #060e20;
+  color: #e8ebff;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3, h4, h5 {
+  font-family: 'Manrope', sans-serif;
+  letter-spacing: -0.02em;
+}
+
+@layer base {
+  * { border-color: transparent; }
+}
+
+@layer utilities {
+  .text-gradient {
+    background: linear-gradient(135deg, #a3a6ff, #c180ff, #ff6daf);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+  }
+  .bg-gradient-cta {
+    background: linear-gradient(135deg, #a3a6ff 0%, #c180ff 55%, #ff6daf 100%);
+  }
+  .bg-gradient-cta-hover:hover {
+    background: linear-gradient(135deg, #b6b9ff 0%, #d2a0ff 55%, #ff8cc2 100%);
+  }
+  .glass-card {
+    background-color: rgba(15, 25, 48, 0.6);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+  }
+  .dots-texture {
+    background-image: radial-gradient(rgba(163, 166, 255, 0.08) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+  .blob {
+    filter: blur(120px);
+    opacity: 0.35;
+    pointer-events: none;
+  }
+  .input-surface {
+    background-color: #141f38;
+    color: #e8ebff;
+    transition: background-color 180ms ease, box-shadow 180ms ease;
+  }
+  .input-surface::placeholder { color: #6b739a; }
+  .input-surface:focus {
+    outline: none;
+    background-color: #192540;
+    box-shadow: 0 0 0 2px rgba(163, 166, 255, 0.85);
+  }
+  .input-error {
+    background-color: rgba(255, 110, 132, 0.06);
+    box-shadow: 0 0 0 2px rgba(255, 110, 132, 0.6);
+  }
+  .scrollbar-none::-webkit-scrollbar { display: none; }
+}
