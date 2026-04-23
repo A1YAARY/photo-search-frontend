@@ -104,7 +104,7 @@ export default function RegisterPage() {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-start">
           <div className="pt-4 lg:pt-16 animate-fade-up">
-            <p className="uppercase tracking-[0.28em] text-xs font-semibold text-brand-tertiary mb-6" data-testid="register-overline">
+            <p className=" tracking-[0.28em] text-xs font-semibold text-brand-tertiary mb-6" data-testid="register-overline">
               Join the network
             </p>
             <h1 className="font-heading font-extrabold text-4xl sm:text-5xl lg:text-[3.5rem] leading-[1.05] tracking-tighter">

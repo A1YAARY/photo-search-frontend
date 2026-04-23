@@ -41,7 +41,7 @@ export default function LoginPage() {
         </Link>
 
         <div className="glass-card rounded-[1.5rem] p-8 sm:p-10 shadow-2xl shadow-black/50 animate-fade-up" data-testid="login-card">
-          <p className="uppercase tracking-[0.28em] text-[11px] font-semibold text-brand-tertiary mb-3">Welcome back</p>
+          <p className=" tracking-[0.28em] text-[11px] font-semibold text-brand-tertiary mb-3">Welcome back</p>
           <h1 className="font-heading font-extrabold text-3xl sm:text-4xl tracking-tighter leading-[1.05]">
             Sign in to your <span className="text-gradient">moments.</span>
           </h1>

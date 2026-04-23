@@ -10,12 +10,12 @@ export default function EventManagerPage() {
   const [eventCode, setEventCode] = useState("");
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
-  
+
   const [selectedPhotos, setSelectedPhotos] = useState([]);
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [success, setSuccess] = useState(false);
-  
+
   const fileInputRef = useRef(null);
 
   const onCreateEvent = async (e) => {
@@ -51,12 +51,18 @@ export default function EventManagerPage() {
 
   const onFileSelect = (e) => {
     const files = Array.from(e.target.files || []);
-    const newPhotos = files.filter(f => f.type.startsWith("image/")).map(f => ({
-      file: f,
-      preview: URL.createObjectURL(f)
-    }));
-    setSelectedPhotos(prev => [...prev, ...newPhotos]);
+
+    const images = files
+      .filter(f => f.type.startsWith("image/"))
+      .map(f => ({
+        file: f,
+        preview: URL.createObjectURL(f),
+        relativePath: f.webkitRelativePath || f.name // ✅ keeps folder structure
+      }));
+
+    setSelectedPhotos(images);
   };
+
 
   const removePhoto = (index) => {
     setSelectedPhotos(prev => prev.filter((_, i) => i !== index));
@@ -64,37 +70,56 @@ export default function EventManagerPage() {
 
   const uploadPhotos = async () => {
     if (selectedPhotos.length === 0) return;
+
     setUploading(true);
     setError("");
-    try {
-      const photosBase64 = await Promise.all(
-        selectedPhotos.map(p => new Promise((resolve) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(reader.result);
-          reader.readAsDataURL(p.file);
-        }))
-      );
+    setUploadProgress(0);
 
-      // Batch upload (chunked if necessary, but here in one go for simplicity)
-      await api.post("/photos/upload", { 
-        eventCode: eventCode.toUpperCase(), 
-        photos: photosBase64 
+    try {
+      // 1. Get presigned URLs
+      const { data } = await api.post("/photos/get-upload-urls", {
+        eventCode: eventCode,
+        files: selectedPhotos.map(p => ({
+          name: p.relativePath,
+          type: p.file.type
+        }))
       });
-      
+
+      const urls = data.urls;
+
+      // 2. Upload with concurrency (fast)
+      let completed = 0;
+
+      const uploadSingle = async (p, i) => {
+        await fetch(urls[i].url, {
+          method: "PUT",
+          headers: {
+            "Content-Type": p.file.type
+          },
+          body: p.file
+        });
+
+        completed++;
+        setUploadProgress(Math.round((completed / selectedPhotos.length) * 100));
+      };
+
+      // limit concurrency to 5 (important)
+      const chunkSize = 5;
+      for (let i = 0; i < selectedPhotos.length; i += chunkSize) {
+        const chunk = selectedPhotos.slice(i, i + chunkSize);
+        await Promise.all(chunk.map((p, idx) => uploadSingle(p, i + idx)));
+      }
+
       setSuccess(true);
-      setTimeout(() => {
-        setStep(1);
-        setSuccess(false);
-        setSelectedPhotos([]);
-        setEventName("");
-        setEventCode("");
-      }, 3000);
+
     } catch (err) {
-      setError("Failed to upload photos. Please try a smaller batch.");
+      console.error(err);
+      setError("Upload failed. Try again.");
     } finally {
       setUploading(false);
     }
   };
+
 
   return (
     <div className="min-h-screen bg-surface text-foreground font-body">
@@ -117,8 +142,8 @@ export default function EventManagerPage() {
             <form onSubmit={onCreateEvent} className="bg-surface-container rounded-3xl p-8 max-w-lg mx-auto space-y-6">
               <h2 className="font-heading font-bold text-xl">Option 1: New Event</h2>
               <div>
-                <label className="text-xs text-[#8a8fb4] uppercase tracking-widest font-bold mb-2 block">Event Name</label>
-                <input 
+                <label className="text-xs text-[#8a8fb4]  tracking-widest font-bold mb-2 block">Event Name</label>
+                <input
                   value={eventName}
                   onChange={e => setEventName(e.target.value)}
                   placeholder="E.g. Summer Music Festival"
@@ -126,12 +151,12 @@ export default function EventManagerPage() {
                 />
               </div>
               <div>
-                <label className="text-xs text-[#8a8fb4] uppercase tracking-widest font-bold mb-2 block">Unique Event Code</label>
-                <input 
+                <label className="text-xs text-[#8a8fb4]  tracking-widest font-bold mb-2 block">Unique Event Code</label>
+                <input
                   value={eventCode}
-                  onChange={e => setEventCode(e.target.value.toUpperCase())}
+                  onChange={e => setEventCode(e.target.value)}
                   placeholder="E.g. FEST2024"
-                  className="w-full h-14 px-6 rounded-2xl input-surface font-bold tracking-widest uppercase"
+                  className="w-full h-14 px-6 rounded-2xl input-surface font-bold tracking-widest "
                 />
               </div>
 
@@ -143,27 +168,37 @@ export default function EventManagerPage() {
 
               <div className="relative my-8 flex items-center gap-3">
                 <div className="flex-1 h-px bg-surface-high" />
-                <span className="text-xs text-[#6b739a] font-body uppercase tracking-widest">OR</span>
+                <span className="text-xs text-[#6b739a] font-body  tracking-widest">OR</span>
                 <div className="flex-1 h-px bg-surface-high" />
               </div>
 
               <h2 className="font-heading font-bold text-xl">Option 2: Existing Event</h2>
               <div>
-                <label className="text-xs text-[#8a8fb4] uppercase tracking-widest font-bold mb-2 block">Enter Event Code</label>
-                <input 
+                <label className="text-xs text-[#8a8fb4]  tracking-widest font-bold mb-2 block">Enter Event Code</label>
+                <input
                   value={eventCode}
-                  onChange={e => setEventCode(e.target.value.toUpperCase())}
+                  onChange={e => setEventCode(e.target.value)}
                   placeholder="E.g. GALA24"
-                  className="w-full h-14 px-6 rounded-2xl input-surface font-bold tracking-widest uppercase"
+                  className="w-full h-14 px-6 rounded-2xl input-surface font-bold tracking-widest "
                 />
               </div>
-              <button 
+              <button
                 type="button"
                 onClick={onUseExisting}
                 className="w-full h-14 rounded-full bg-surface-high text-white font-heading font-bold hover:bg-[#1f2b4d] transition-colors"
               >
                 Find Event & Upload
               </button>
+
+              {uploading && (
+                <div className="w-full bg-surface-high rounded-full h-3 overflow-hidden">
+                  <div
+                    className="h-full bg-brand-primary transition-all"
+                    style={{ width: `${uploadProgress}%` }}
+                  />
+                </div>
+              )}
+
             </form>
           </div>
         ) : (
@@ -173,7 +208,7 @@ export default function EventManagerPage() {
                 <h1 className="font-heading font-extrabold text-3xl tracking-tight">Upload to <span className="text-gradient">{eventCode}</span></h1>
                 <p className="text-[#a7aac9] mt-1">{eventName}</p>
               </div>
-              <button 
+              <button
                 onClick={() => setStep(1)}
                 className="text-sm text-[#a7aac9] hover:text-white underline underline-offset-4"
               >
@@ -182,7 +217,7 @@ export default function EventManagerPage() {
             </div>
 
             <div className="bg-surface-container rounded-3xl p-8 space-y-8">
-              <div 
+              <div
                 onClick={() => fileInputRef.current?.click()}
                 className="h-60 rounded-2xl border-2 border-dashed border-[#1f2b4d] hover:border-brand-primary transition-colors flex flex-col items-center justify-center gap-4 cursor-pointer"
               >
@@ -193,12 +228,13 @@ export default function EventManagerPage() {
                   <p className="font-heading font-bold text-lg">Click to select photos</p>
                   <p className="text-sm text-[#a7aac9]">Select your random photos to populate this vault.</p>
                 </div>
-                <input 
-                  type="file" 
-                  ref={fileInputRef} 
-                  multiple 
-                  accept="image/*" 
-                  className="hidden" 
+                <input
+                  type="file"
+                  ref={fileInputRef}
+                  multiple
+                  webkitdirectory="true"
+                  accept="image/*"
+                  className="hidden"
                   onChange={onFileSelect}
                 />
               </div>
@@ -209,12 +245,12 @@ export default function EventManagerPage() {
                     <h3 className="font-heading font-bold">{selectedPhotos.length} photos selected</h3>
                     <button onClick={() => setSelectedPhotos([])} className="text-xs text-brand-error hover:underline">Clear all</button>
                   </div>
-                  
+
                   <div className="grid grid-cols-4 sm:grid-cols-6 gap-3 max-h-60 overflow-y-auto scrollbar-none p-2 bg-surface-high rounded-2xl">
                     {selectedPhotos.map((p, i) => (
                       <div key={i} className="relative aspect-square rounded-lg overflow-hidden group">
                         <img src={p.preview} alt="" className="h-full w-full object-cover" />
-                        <button 
+                        <button
                           onClick={() => removePhoto(i)}
                           className="absolute top-1 right-1 h-5 w-5 bg-black/60 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
                         >
@@ -235,7 +271,7 @@ export default function EventManagerPage() {
                       Start Uploading {selectedPhotos.length} Photos
                     </GradientButton>
                   )}
-                  
+
                   {error && <p className="text-sm text-brand-error text-center">{error}</p>}
                 </div>
               )}

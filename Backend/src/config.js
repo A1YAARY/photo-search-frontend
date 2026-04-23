@@ -20,7 +20,7 @@ export const config = {
   aws: {
     accessKeyId: require_env("AWS_ACCESS_KEY_ID"),
     secretAccessKey: require_env("AWS_SECRET_ACCESS_KEY"),
-    region: process.env.AWS_REGION || "us-east-1",
+    region: process.env.AWS_REGION || "ap-south-1",
     bucketName: require_env("S3_BUCKET_NAME"),
   },
 };

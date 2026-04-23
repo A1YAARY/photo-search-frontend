@@ -27,7 +27,7 @@ export default function LandingPage() {
       </nav>
 
       <main className="relative z-10 max-w-7xl mx-auto px-6 lg:px-12 pt-16 pb-24">
-        <p className="uppercase tracking-[0.28em] text-xs font-semibold text-brand-tertiary mb-6">AI Event Photo Finder</p>
+        <p className=" tracking-[0.28em] text-xs font-semibold text-brand-tertiary mb-6">AI Event Photo Finder</p>
         <h1 className="font-heading font-extrabold text-5xl sm:text-6xl lg:text-[5rem] tracking-tighter leading-[0.95] max-w-4xl">
           Find yourself in <span className="text-gradient">every moment.</span>
         </h1>

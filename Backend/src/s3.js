@@ -86,6 +86,8 @@ export async function getPresignedUrl(key, expiresIn = 3600) {
   }
 }
 
+
+
 /** Best-effort delete — never throws */
 export async function deleteObject(key) {
   try {
@@ -94,5 +96,21 @@ export async function deleteObject(key) {
     );
   } catch (err) {
     console.warn("S3 delete warning:", err.message);
+  }
+}
+
+
+export async function getUploadPresignedUrl(key, contentType, expiresIn = 300) {
+  try {
+    const command = new PutObjectCommand({
+      Bucket: config.aws.bucketName,
+      Key: key,
+      ContentType: contentType,
+    });
+
+    return await getSignedUrl(s3, command, { expiresIn });
+  } catch (err) {
+    console.error("Upload presigned URL error:", err.message);
+    return null;
   }
 }

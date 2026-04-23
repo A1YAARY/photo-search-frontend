@@ -10,7 +10,7 @@ eventsRouter.get("/:code", requireAuth, async (req, res) => {
   try {
     const { code } = req.params;
     const event = await db("events")
-      .where({ event_code: code.toUpperCase(), is_active: true, is_deleted: false })
+      .where({ event_code: code, is_active: true, is_deleted: false })
       .first();
 
     if (!event) {
@@ -39,7 +39,7 @@ eventsRouter.post("/", requireAuth, async (req, res) => {
       return res.status(400).json({ detail: "Name and Code are required." });
     }
 
-    const existing = await db("events").where({ event_code: code.toUpperCase() }).first();
+    const existing = await db("events").where({ event_code: code }).first();
     if (existing) {
       return res.status(409).json({ detail: "Event code already exists." });
     }
@@ -47,14 +47,14 @@ eventsRouter.post("/", requireAuth, async (req, res) => {
     const [id] = await db("events")
       .insert({
         name,
-        event_code: code.toUpperCase(),
+        event_code: code,
         created_by: req.user.id,
         bucket_image_count: 0,
         is_active: true,
       })
       .returning("event_id");
 
-    return res.status(201).json({ id, name, code: code.toUpperCase() });
+    return res.status(201).json({ id, name, code: code });
   } catch (err) {
     console.error("Event creation error:", err);
     return res.status(500).json({ detail: "Failed to create event." });

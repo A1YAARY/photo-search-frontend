@@ -1,20 +1,22 @@
 import { useState, useRef, useEffect } from "react";
 import { useAuth } from "../context/AuthContext";
 import { useNavigate, Link } from "react-router-dom";
-import { LogOut, Sparkles, Camera, Upload, Search, Download, ImageIcon, Plus } from "lucide-react";
+import { LogOut, Sparkles, Camera, Upload, Search, Download, ImageIcon, Plus, Users } from "lucide-react";
 import GradientButton from "../components/GradientButton";
-import { api } from "../lib/api";
+import { api, formatApiErrorDetail } from "../lib/api";
 
 export default function DashboardPage() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  
+
+ 
+
   const [searching, setSearching] = useState(false);
   const [eventCode, setEventCode] = useState("");
   const [searchPhoto, setSearchPhoto] = useState(null);
   const [results, setResults] = useState(null);
   const [cameraActive, setCameraActive] = useState(false);
-  
+
   const videoRef = useRef(null);
   const fileInputRef = useRef(null);
 
@@ -31,6 +33,42 @@ export default function DashboardPage() {
       reader.readAsDataURL(file);
     }
   };
+
+  const uploadToS3 = async (url, file) => {
+    await fetch(url, {
+      method: "PUT",
+      headers: {
+        "Content-Type": file.type,
+      },
+      body: file,
+    });
+  };
+
+  const base64ToFile = async (base64) => {
+    const res = await fetch(base64);
+    const blob = await res.blob();
+    return new File([blob], "selfie.jpg", { type: blob.type });
+  };
+
+  const getUploadUrl = async (file) => {
+    try {
+      const { data } = await api.post("/photos/get-screenshots", {
+        files: [
+          {
+            name: file.name,
+            type: file.type,
+          },
+        ],
+        eventCode,
+      });
+
+      return data.urls[0]; // { key, url }
+    } catch (err) {
+      console.error("Error getting upload URL:", err);
+      throw err;
+    }
+  };
+
 
   const startCamera = async () => {
     setCameraActive(true);
@@ -49,7 +87,7 @@ export default function DashboardPage() {
     canvas.height = videoRef.current.videoHeight;
     canvas.getContext("2d").drawImage(videoRef.current, 0, 0);
     setSearchPhoto(canvas.toDataURL("image/jpeg"));
-    
+
     // Stop camera
     const stream = videoRef.current.srcObject;
     stream.getTracks().forEach(track => track.stop());
@@ -58,20 +96,51 @@ export default function DashboardPage() {
 
   const onSearch = async () => {
     if (!searchPhoto || !eventCode) return;
+
     setSearching(true);
     setResults(null);
+
     try {
-      const { data } = await api.post("/search", { 
-        photo: searchPhoto, 
-        eventCode 
-      });
-      setResults(data);
+      // 1. Convert base64 → file
+      const file = await base64ToFile(searchPhoto);
+
+      // 2. Get presigned URL
+      const { key, url } = await getUploadUrl(file);
+
+      // 3. Upload to S3
+      await uploadToS3(url, file);
+
+      // 4. Call Lambda
+      const response = await fetch(
+        `https://wes6s7ltvgo3chsoticyuvjox40bnsps.lambda-url.ap-south-1.on.aws/?event_code=${user.email}-${eventCode}`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            event: {
+              bucket: "photo-search-image",
+              name: key,
+            },
+          }),
+        }
+      );
+
+      const raw = await response.json();
+      const parsed = JSON.parse(raw.body);
+
+      setResults(parsed.urls);
+
     } catch (err) {
       console.error("Search error:", err);
     } finally {
       setSearching(false);
     }
+
+    
   };
+
 
   return (
     <div className="relative min-h-screen bg-surface overflow-hidden" data-testid="dashboard-page">
@@ -93,7 +162,7 @@ export default function DashboardPage() {
               <img src={user.profilePhoto} alt="" className="h-9 w-9 rounded-full object-cover" />
             ) : (
               <div className="h-9 w-9 rounded-full bg-gradient-cta flex items-center justify-center text-[#0a0081] font-heading font-bold text-sm">
-                {(user?.firstName?.[0] || user?.email?.[0] || "?").toUpperCase()}
+                {(user?.firstName?.[0] || user?.email?.[0] || "?")}
               </div>
             )}
             <span className="text-sm font-body text-[#c7cae6] hidden sm:block">
@@ -108,7 +177,7 @@ export default function DashboardPage() {
 
       <main className="relative z-10 max-w-6xl mx-auto px-6 lg:px-12 py-16 animate-fade-up">
         <div className="max-w-2xl">
-          <p className="uppercase tracking-[0.28em] text-xs font-semibold text-brand-tertiary mb-4 flex items-center gap-2">
+          <p className=" tracking-[0.28em] text-xs font-semibold text-brand-tertiary mb-4 flex items-center gap-2">
             <Sparkles className="h-3.5 w-3.5" /> AI-Powered Search
           </p>
           <h1 className="font-heading font-extrabold text-4xl sm:text-5xl lg:text-6xl tracking-tighter leading-[1.05]">
@@ -125,7 +194,7 @@ export default function DashboardPage() {
             <div className="space-y-4">
               <label className="text-sm font-heading font-bold">1. Upload your selfie</label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div 
+                <div
                   onClick={() => fileInputRef.current?.click()}
                   className="h-40 rounded-2xl bg-surface-high border-2 border-dashed border-[#1f2b4d] hover:border-brand-primary transition-colors flex flex-col items-center justify-center gap-3 cursor-pointer overflow-hidden relative"
                 >
@@ -139,12 +208,12 @@ export default function DashboardPage() {
                   )}
                   <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleFileUpload} />
                 </div>
-                
+
                 <div className="h-40 rounded-2xl bg-surface-high flex flex-col items-center justify-center gap-3 overflow-hidden relative">
                   {cameraActive ? (
                     <>
                       <video ref={videoRef} autoPlay playsInline className="absolute inset-0 h-full w-full object-cover" />
-                      <button 
+                      <button
                         onClick={capturePhoto}
                         className="absolute bottom-3 left-1/2 -translate-x-1/2 h-10 w-10 rounded-full bg-white flex items-center justify-center shadow-lg active:scale-95 transition"
                       >
@@ -164,18 +233,18 @@ export default function DashboardPage() {
             {/* Event Code Input */}
             <div className="space-y-4">
               <label className="text-sm font-heading font-bold">2. Enter event code</label>
-              <input 
+              <input
                 value={eventCode}
-                onChange={(e) => setEventCode(e.target.value.toUpperCase())}
+                onChange={(e) => setEventCode(e.target.value)}
                 placeholder="E.g. WEDDING2024"
-                className="w-full h-14 px-6 rounded-2xl font-body text-base input-surface tracking-widest uppercase font-bold"
+                className="w-full h-14 px-6 rounded-2xl font-body text-base input-surface tracking-widest  font-bold"
               />
             </div>
 
             <GradientButton onClick={onSearch} loading={searching} disabled={!searchPhoto || !eventCode}>
               <Search className="h-5 w-5" /> Search Photos
             </GradientButton>
-            
+
             {searching && (
               <div className="h-1 w-full bg-surface-high rounded-full overflow-hidden mt-4">
                 <div className="h-full bg-gradient-cta animate-shimmer" style={{ width: '50%', backgroundSize: '200% 100%' }} />
@@ -217,9 +286,9 @@ export default function DashboardPage() {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {results.map((photo) => (
-                <div key={photo.id} className="group relative rounded-2xl overflow-hidden bg-surface-container aspect-[4/5]">
-                  <img src={photo.url} alt="" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110" />
+              {results.map((url,index) => (
+                <div key={index} className="group relative rounded-2xl overflow-hidden bg-surface-container aspect-[4/5]">
+                  <img src={url} alt="" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110" />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#0a0081]/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-end p-6">
                     <button className="h-12 w-full rounded-full bg-white text-surface font-bold text-sm flex items-center justify-center gap-2 active:scale-95 transition">
                       <Download className="h-4 w-4" /> Download Original

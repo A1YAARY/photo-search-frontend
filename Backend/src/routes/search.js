@@ -17,7 +17,7 @@ searchRouter.post("/", requireAuth, async (req, res) => {
 
     // 1. Validate Event
     const event = await db("events")
-      .where({ event_code: eventCode.toUpperCase(), is_active: true })
+      .where({ event_code: eventCode, is_active: true })
       .first();
     
     if (!event) {
