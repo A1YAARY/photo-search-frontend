@@ -37,7 +37,7 @@ export default function LoginPage() {
           <span className="h-9 w-9 rounded-xl bg-gradient-cta flex items-center justify-center">
             <span className="h-3 w-3 rounded-sm bg-surface" />
           </span>
-          <span className="font-heading font-extrabold text-xl tracking-tight">FaceFind</span>
+          <span className="font-heading font-extrabold text-xl tracking-tight">Eventpix</span>
         </Link>
 
         <div className="glass-card rounded-[1.5rem] p-8 sm:p-10 shadow-2xl shadow-black/50 animate-fade-up" data-testid="login-card">
@@ -61,14 +61,7 @@ export default function LoginPage() {
             <div>
               <div className="flex items-center justify-between mb-1">
                 <label className="text-xs text-[#8a8fb4] font-body">Password</label>
-                <button
-                  type="button"
-                  className="text-xs text-brand-tertiary hover:text-brand-primary transition-colors"
-                  data-testid="forgot-password-link"
-                  onClick={() => setError("Password reset will be available soon.")}
-                >
-                  Forgot password?
-                </button>
+                
               </div>
               <input
                 type="password"

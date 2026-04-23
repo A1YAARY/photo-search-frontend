@@ -151,7 +151,7 @@ export default function DashboardPage() {
           <span className="h-8 w-8 rounded-xl bg-gradient-cta flex items-center justify-center">
             <span className="h-2.5 w-2.5 rounded-sm bg-surface" />
           </span>
-          <span className="font-heading font-extrabold text-lg tracking-tight">FaceFind</span>
+          <span className="font-heading font-extrabold text-lg tracking-tight">Eventpix</span>
         </div>
         <div className="flex items-center gap-4">
           <Link to="/events" className="hidden sm:flex items-center gap-2 h-10 px-4 rounded-full bg-surface-high text-xs font-bold text-brand-primary border border-brand-primary/20 hover:bg-brand-primary/10 transition-colors">

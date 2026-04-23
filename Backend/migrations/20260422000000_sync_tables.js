@@ -7,7 +7,7 @@ export async function up(knex) {
   await knex.raw('CREATE EXTENSION IF NOT EXISTS "vector"');
 
   // 2. Add missing columns to 'users' table
-  // These are required by the FaceFind app logic (Register/Login/Google Auth)
+  // These are required by the Eventpix app logic (Register/Login/Google Auth)
   await knex.schema.alterTable("users", (table) => {
     table.string("first_name").nullable();
     table.string("last_name").nullable();

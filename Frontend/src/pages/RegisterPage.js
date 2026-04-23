@@ -95,7 +95,7 @@ export default function RegisterPage() {
             <span className="h-9 w-9 rounded-xl bg-gradient-cta flex items-center justify-center">
               <span className="h-3 w-3 rounded-sm bg-surface" />
             </span>
-            <span className="font-heading font-extrabold text-lg tracking-tight">FaceFind</span>
+            <span className="font-heading font-extrabold text-lg tracking-tight">Eventpix</span>
           </Link>
           <Link to="/login" className="text-sm text-brand-primary hover:text-brand-secondary transition-colors" data-testid="go-to-login-link">
             Already a member? <span className="underline underline-offset-4">Sign in</span>
@@ -112,7 +112,7 @@ export default function RegisterPage() {
               <span className="text-gradient">every moment.</span>
             </h1>
             <p className="mt-8 text-base text-[#a7aac9] max-w-md font-body leading-relaxed">
-              FaceFind uses on-device face recognition to instantly surface photos of you from any event — concerts,
+              Eventpix uses on-device face recognition to instantly surface photos of you from any event — concerts,
               weddings, conferences. Upload your selfie once. Discover every moment you were in.
             </p>
 

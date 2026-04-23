@@ -50,7 +50,7 @@ app.use((err, _req, res, _next) => {
 async function start() {
   await initDb();
   app.listen(config.port, () => {
-    console.log(`🚀 FaceFind API running on http://localhost:${config.port}`);
+    console.log(`🚀 Eventpix API running on http://localhost:${config.port}`);
   });
 }
 

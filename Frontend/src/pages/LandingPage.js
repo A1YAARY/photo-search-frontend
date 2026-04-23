@@ -12,7 +12,7 @@ export default function LandingPage() {
           <span className="h-9 w-9 rounded-xl bg-gradient-cta flex items-center justify-center">
             <span className="h-3 w-3 rounded-sm bg-surface" />
           </span>
-          <span className="font-heading font-extrabold text-lg tracking-tight">FaceFind</span>
+          <span className="font-heading font-extrabold text-lg tracking-tight">Eventpix</span>
         </div>
         <div className="flex items-center gap-3">
           <Link to="/login" className="text-sm text-[#c7cae6] hover:text-white" data-testid="nav-login">Sign in</Link>
@@ -32,7 +32,7 @@ export default function LandingPage() {
           Find yourself in <span className="text-gradient">every moment.</span>
         </h1>
         <p className="mt-8 max-w-xl text-lg text-[#a7aac9] font-body leading-relaxed">
-          Upload one selfie. FaceFind scans your events and surfaces every photo you're in — instantly, privately, in high resolution.
+          Upload one selfie. Eventpix scans your events and surfaces every photo you're in — instantly, privately, in high resolution.
         </p>
         <div className="mt-10 flex gap-3">
           <Link

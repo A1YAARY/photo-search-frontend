@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef,useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Plus, Upload, X, CheckCircle, ChevronLeft, Image as ImageIcon } from "lucide-react";
 import { api, formatApiErrorDetail } from "../lib/api";
@@ -10,6 +10,7 @@ export default function EventManagerPage() {
   const [eventCode, setEventCode] = useState("");
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
+  const [eventsList, setEventsList] = useState([]);
 
   const [selectedPhotos, setSelectedPhotos] = useState([]);
   const [uploading, setUploading] = useState(false);
@@ -32,6 +33,19 @@ export default function EventManagerPage() {
       setCreating(false);
     }
   };
+
+  useEffect(() => {
+  const fetchEvents = async () => {
+    try {
+      const { data } = await api.get("/events/");
+      setEventsList(data.events);
+    } catch (err) {
+      console.error("Failed to fetch events");
+    }
+  };
+
+  fetchEvents();
+}, []);
 
   const onUseExisting = async (e) => {
     e.preventDefault();
@@ -174,14 +188,27 @@ export default function EventManagerPage() {
 
               <h2 className="font-heading font-bold text-xl">Option 2: Existing Event</h2>
               <div>
-                <label className="text-xs text-[#8a8fb4]  tracking-widest font-bold mb-2 block">Enter Event Code</label>
-                <input
-                  value={eventCode}
-                  onChange={e => setEventCode(e.target.value)}
-                  placeholder="E.g. GALA24"
-                  className="w-full h-14 px-6 rounded-2xl input-surface font-bold tracking-widest "
-                />
-              </div>
+  <label className="text-xs text-[#8a8fb4] tracking-widest font-bold mb-2 block">
+    Select Event
+  </label>
+
+  <select
+    value={eventCode}
+    onChange={(e) => {
+      const selected = eventsList.find(ev => ev.code === e.target.value);
+      setEventCode(selected.code);
+      setEventName(selected.name);
+    }}
+    className="w-full h-14 px-6 rounded-2xl input-surface font-bold"
+  >
+    <option value="">Select an event</option>
+    {eventsList.map(ev => (
+      <option key={ev.id} value={ev.code}>
+        {ev.name} ({ev.code})
+      </option>
+    ))}
+  </select>
+</div>
               <button
                 type="button"
                 onClick={onUseExisting}

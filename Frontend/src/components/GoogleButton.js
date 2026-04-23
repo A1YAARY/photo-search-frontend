@@ -3,7 +3,7 @@ import { FcGoogle } from "react-icons/fc";
 export default function GoogleButton({ label = "Continue with Google", testId = "google-signin-button" }) {
   const onClick = () => {
     const redirectUrl = window.location.origin + "/dashboard";
-    window.location.href = `https://auth.emergentagent.com/?app=facefind&name=facefind&redirect=${encodeURIComponent(redirectUrl)}`;
+    window.location.href = `https://auth.emergentagent.com/?app=Eventpix&name=Eventpix&redirect=${encodeURIComponent(redirectUrl)}`;
   };
 
   return (

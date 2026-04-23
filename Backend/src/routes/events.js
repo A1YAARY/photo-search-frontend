@@ -29,6 +29,32 @@ eventsRouter.get("/:code", requireAuth, async (req, res) => {
   }
 });
 
+eventsRouter.get("/", requireAuth, async (req, res) => {
+  try {
+    const events = await db("events")
+      .where({
+        is_active: true,
+        is_deleted: false,
+        created_by: req.user.id
+      })
+      .select("event_id", "name", "event_code", "bucket_image_count");
+
+    return res.json({
+      events: events.map(e => ({
+        id: e.event_id,
+        name: e.name,
+        code: e.event_code,
+        imageCount: e.bucket_image_count
+      }))
+    });
+
+  } catch (err) {
+    console.error("Event fetch error:", err);
+    return res.status(500).json({ detail: "Failed to fetch events." });
+  }
+});
+
+
 // ── POST /api/events ─────────────────────────────────────────────────────────
 // Creates a new event
 eventsRouter.post("/", requireAuth, async (req, res) => {

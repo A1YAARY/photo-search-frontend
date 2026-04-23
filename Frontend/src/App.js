@@ -45,7 +45,7 @@ function AppRouter() {
 }
 
 function App() {
-  useEffect(() => { document.title = "FaceFind — AI Event Photo Finder"; }, []);
+  useEffect(() => { document.title = "Eventpix — AI Event Photo Finder"; }, []);
   return (
     <div className="App">
       <BrowserRouter>

@@ -1,7 +1,7 @@
 import jwt from "jsonwebtoken";
 import { config } from "./config.js";
 
-export const COOKIE_NAME = "facefind_token";
+export const COOKIE_NAME = "Eventpix_token";
 
 export function createToken(userId) {
   return jwt.sign({ sub: userId }, config.jwt.secret, {
