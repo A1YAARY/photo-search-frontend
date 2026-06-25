@@ -5,7 +5,7 @@ export const db = knex({
   client: "pg",
   connection: {
     connectionString: config.databaseUrl,
-    ssl: { rejectUnauthorized: false }, // required for Neon
+    ssl: false, // required for Neon
   },
   pool: { min: 0, max: 5 },
 });
