@@ -1,6 +1,6 @@
 // 005_media_embeddings.js
-import  { PUBLIC_SCHEMA } from "../libs/dbConstants";
-import  { addDefaultColumns } from "../utilities/MigrationUtilities";
+import  { PUBLIC_SCHEMA } from "../libs/dbConstants.js";
+import  { addDefaultColumns } from "../utilities/MigrationUtilities.js";
 
 export  async function up (knex) {
   await knex.schema.withSchema(PUBLIC_SCHEMA).createTable('face_embeddings', (table) => {

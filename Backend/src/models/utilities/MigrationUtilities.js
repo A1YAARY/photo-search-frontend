@@ -1,4 +1,4 @@
-import { TABLE_DEFAULTS } from "../libs/dbConstants";
+import { TABLE_DEFAULTS } from "../libs/dbConstants.js";
 
 
 

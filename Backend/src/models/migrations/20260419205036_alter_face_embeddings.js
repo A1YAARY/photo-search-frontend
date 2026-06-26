@@ -1,4 +1,4 @@
-import { PUBLIC_SCHEMA }  from "../libs/dbConstants";
+import { PUBLIC_SCHEMA }  from "../libs/dbConstants.js";
 
 export async function up (knex) {
   await knex.schema
