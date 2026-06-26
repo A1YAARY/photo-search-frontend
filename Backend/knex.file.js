@@ -10,11 +10,11 @@ const config = {
   client: "pg",
   connection: {
     connectionString: process.env.DATABASE_URL,
-    ssl: { rejectUnauthorized: false }, // required for Neon
+    ssl: false, 
   },
   pool: { min: 0, max: 5 },
   migrations: {
-    directory: "./migrations",
+    directory: "./src/models/migrations",
     extension: "js",
   },
 };
