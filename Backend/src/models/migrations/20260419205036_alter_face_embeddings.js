@@ -1,6 +1,6 @@
-const { PUBLIC_SCHEMA } = require("../libs/dbConstants");
+import { PUBLIC_SCHEMA }  from "../libs/dbConstants";
 
-exports.up = async function(knex) {
+export async function up (knex) {
   await knex.schema
     .withSchema(PUBLIC_SCHEMA)
     .alterTable('face_embeddings', (table) => {
@@ -9,6 +9,6 @@ exports.up = async function(knex) {
     });
 };
 
-exports.down = async function(knex) {
+export async function down(knex) {
   
 };

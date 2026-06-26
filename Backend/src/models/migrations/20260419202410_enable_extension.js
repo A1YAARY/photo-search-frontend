@@ -1,11 +1,11 @@
-const { PUBLIC_SCHEMA } = require("../libs/dbConstants");
-const { addDefaultColumns } = require("../utilities/MigrationUtilities");
+import { PUBLIC_SCHEMA } from "../libs/dbConstants";
+import  { addDefaultColumns } from "../utilities/MigrationUtilities";
 
 /**
  * @param { import("knex").Knex } knex
  * @returns { Promise<void> }
  */
-exports.up = async function(knex) {
+export async function up (knex) {
   await knex.raw(`CREATE EXTENSION IF NOT EXISTS vector`);
 };
 
@@ -13,6 +13,6 @@ exports.up = async function(knex) {
  * @param { import("knex").Knex } knex
  * @returns { Promise<void> }
  */
-exports.down = function(knex) {
+export async function down (knex) {
   
 };

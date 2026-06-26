@@ -1,8 +1,8 @@
 // 002_users.js
-const { PUBLIC_SCHEMA } = require("../libs/dbConstants");
-const { addDefaultColumns } = require("../utilities/MigrationUtilities");
+import  { PUBLIC_SCHEMA } from "../libs/dbConstants";
+import  { addDefaultColumns } from "../utilities/MigrationUtilities";
 
-exports.up = async function(knex) {
+export async function up (knex) {
   await knex.schema
     .withSchema(PUBLIC_SCHEMA)
     .createTable('users', (table) => {
@@ -15,5 +15,5 @@ exports.up = async function(knex) {
     });
 };
 
-exports.down = async function(knex) {
+export   async function down (knex) {
 };
