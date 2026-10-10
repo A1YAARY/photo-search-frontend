@@ -12,3 +12,9 @@ variable "project_name" {
   type    = string
   default = "photo-search"
 }
+
+variable "image_tag" {
+  type        = string
+  description = "Tag of the photo-processor/selfie-search images to deploy"
+  default     = "latest"
+}

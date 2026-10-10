@@ -17,3 +17,9 @@ variable "allowed_origins" {
   type    = list(string)
   default = ["https://yourdomain.com"]
 }
+
+variable "image_tag" {
+  type        = string
+  description = "Tag of the photo-processor/selfie-search images to deploy"
+  default     = "latest"
+}

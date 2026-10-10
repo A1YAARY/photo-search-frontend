@@ -3,25 +3,25 @@
 # ---------------------------------------------------------
 data "archive_file" "auth_lambda_zip" {
   type        = "zip"
-  source_dir  = "${path.root}/../../../server/lambda/auth-lambda"
+  source_dir  = "${path.root}/../../../lambda/auth-lambda"
   output_path = "${path.root}/.terraform/archives/auth-lambda.zip"
 }
 
 data "archive_file" "events_lambda_zip" {
   type        = "zip"
-  source_dir  = "${path.root}/../../../server/lambda/events-lambda"
+  source_dir  = "${path.root}/../../../lambda/events-lambda"
   output_path = "${path.root}/.terraform/archives/events-lambda.zip"
 }
 
 data "archive_file" "photos_lambda_zip" {
   type        = "zip"
-  source_dir  = "${path.root}/../../../server/lambda/photos-lambda"
+  source_dir  = "${path.root}/../../../lambda/photos-lambda"
   output_path = "${path.root}/.terraform/archives/photos-lambda.zip"
 }
 
 data "archive_file" "search_lambda_zip" {
   type        = "zip"
-  source_dir  = "${path.root}/../../../server/lambda/search-lambda"
+  source_dir  = "${path.root}/../../../lambda/search-lambda"
   output_path = "${path.root}/.terraform/archives/search-lambda.zip"
 }
 
@@ -53,6 +53,27 @@ resource "aws_iam_role" "lambda_exec" {
 resource "aws_iam_role_policy_attachment" "lambda_basic_logs" {
   role       = aws_iam_role.lambda_exec.name
   policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+}
+
+resource "aws_iam_role_policy" "lambda_sqs_policy" {
+  name = "${var.project_name}-lambda-sqs-policy-${var.environment}"
+  role = aws_iam_role.lambda_exec.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "SQSConsume"
+        Effect = "Allow"
+        Action = [
+          "sqs:ReceiveMessage",
+          "sqs:DeleteMessage",
+          "sqs:GetQueueAttributes"
+        ]
+        Resource = var.sqs_queue_arn
+      }
+    ]
+  })
 }
 
 resource "aws_iam_role_policy" "lambda_app_policy" {
@@ -121,8 +142,8 @@ resource "aws_lambda_function" "auth_lambda" {
 
   environment {
     variables = {
-      USERS_TABLE      = var.users_table_name
-      S3_BUCKET_NAME   = var.photos_bucket_name
+      USERS_TABLE    = var.users_table_name
+      S3_BUCKET_NAME = var.photos_bucket_name
     }
   }
 
@@ -145,7 +166,7 @@ resource "aws_lambda_function" "events_lambda" {
 
   environment {
     variables = {
-      EVENTS_TABLE     = var.events_table_name
+      EVENTS_TABLE = var.events_table_name
     }
   }
 
@@ -168,8 +189,8 @@ resource "aws_lambda_function" "photos_lambda" {
 
   environment {
     variables = {
-      PHOTOS_TABLE     = var.photos_table_name
-      S3_BUCKET_NAME   = var.photos_bucket_name
+      PHOTOS_TABLE   = var.photos_table_name
+      S3_BUCKET_NAME = var.photos_bucket_name
     }
   }
 
@@ -201,6 +222,81 @@ resource "aws_lambda_function" "search_lambda" {
 
   tags = {
     Name        = "${var.project_name}-search-${var.environment}"
+    Environment = var.environment
+  }
+}
+
+# ---------------------------------------------------------
+# AI model Lambdas (container images)
+# ---------------------------------------------------------
+resource "aws_ecr_repository" "photo_processor" {
+  name                 = "${var.project_name}-photo-processor-${var.environment}"
+  image_tag_mutability = "MUTABLE"
+  force_delete         = var.environment == "dev" ? true : false
+}
+
+resource "aws_ecr_repository" "selfie_search" {
+  name                 = "${var.project_name}-selfie-search-${var.environment}"
+  image_tag_mutability = "MUTABLE"
+  force_delete         = var.environment == "dev" ? true : false
+}
+
+# 5. photo-processor-lambda (SQS-triggered: uploaded photo -> face embeddings -> DynamoDB)
+resource "aws_lambda_function" "photo_processor_lambda" {
+  function_name = "${var.project_name}-photo-processor-${var.environment}"
+  role          = aws_iam_role.lambda_exec.arn
+  package_type  = "Image"
+  image_uri     = "${aws_ecr_repository.photo_processor.repository_url}:${var.image_tag}"
+  timeout       = 60
+  memory_size   = 2048
+
+  ephemeral_storage {
+    size = 1024
+  }
+
+  environment {
+    variables = {
+      FACE_EMBEDDINGS_TABLE = var.face_embeddings_table_name
+      PHOTOS_BUCKET         = var.photos_bucket_name
+    }
+  }
+
+  tags = {
+    Name        = "${var.project_name}-photo-processor-${var.environment}"
+    Environment = var.environment
+  }
+}
+
+resource "aws_lambda_event_source_mapping" "photo_processor_sqs" {
+  event_source_arn                   = var.sqs_queue_arn
+  function_name                      = aws_lambda_function.photo_processor_lambda.arn
+  batch_size                         = 5
+  maximum_batching_window_in_seconds = 5
+  function_response_types            = ["ReportBatchItemFailures"]
+}
+
+# 6. selfie-search-lambda (API-triggered: selfie -> embedding -> match -> deliver + delete)
+resource "aws_lambda_function" "selfie_search_lambda" {
+  function_name = "${var.project_name}-selfie-search-${var.environment}"
+  role          = aws_iam_role.lambda_exec.arn
+  package_type  = "Image"
+  image_uri     = "${aws_ecr_repository.selfie_search.repository_url}:${var.image_tag}"
+  timeout       = 30
+  memory_size   = 2048
+
+  ephemeral_storage {
+    size = 1024
+  }
+
+  environment {
+    variables = {
+      FACE_EMBEDDINGS_TABLE = var.face_embeddings_table_name
+      PHOTOS_BUCKET         = var.photos_bucket_name
+    }
+  }
+
+  tags = {
+    Name        = "${var.project_name}-selfie-search-${var.environment}"
     Environment = var.environment
   }
 }
@@ -261,6 +357,13 @@ resource "aws_apigatewayv2_integration" "search" {
   payload_format_version = "2.0"
 }
 
+resource "aws_apigatewayv2_integration" "selfie_search" {
+  api_id                 = aws_apigatewayv2_api.http_api.id
+  integration_type       = "AWS_PROXY"
+  integration_uri        = aws_lambda_function.selfie_search_lambda.invoke_arn
+  payload_format_version = "2.0"
+}
+
 # Routes
 resource "aws_apigatewayv2_route" "auth" {
   api_id    = aws_apigatewayv2_api.http_api.id
@@ -284,6 +387,12 @@ resource "aws_apigatewayv2_route" "search" {
   api_id    = aws_apigatewayv2_api.http_api.id
   route_key = "POST /api/search"
   target    = "integrations/${aws_apigatewayv2_integration.search.id}"
+}
+
+resource "aws_apigatewayv2_route" "selfie_search" {
+  api_id    = aws_apigatewayv2_api.http_api.id
+  route_key = "POST /api/selfie-search"
+  target    = "integrations/${aws_apigatewayv2_integration.selfie_search.id}"
 }
 
 # Permissions
@@ -315,6 +424,14 @@ resource "aws_lambda_permission" "apigw_search" {
   statement_id  = "AllowAPIGatewayInvokeSearch"
   action        = "lambda:InvokeFunction"
   function_name = aws_lambda_function.search_lambda.function_name
+  principal     = "apigateway.amazonaws.com"
+  source_arn    = "${aws_apigatewayv2_api.http_api.execution_arn}/*/*"
+}
+
+resource "aws_lambda_permission" "apigw_selfie_search" {
+  statement_id  = "AllowAPIGatewayInvokeSelfieSearch"
+  action        = "lambda:InvokeFunction"
+  function_name = aws_lambda_function.selfie_search_lambda.function_name
   principal     = "apigateway.amazonaws.com"
   source_arn    = "${aws_apigatewayv2_api.http_api.execution_arn}/*/*"
 }

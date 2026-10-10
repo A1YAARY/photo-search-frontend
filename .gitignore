@@ -5,6 +5,7 @@ node_modules/
 .env
 .env.test
 .env.production
+*.env
 
 # Logs
 logs
@@ -32,4 +33,62 @@ Thumbs.db
 # Build
 dist/
 
+.DS_Store
+
+
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+!vercel.json
+.vscode/
+.idea/
+.cache/
+.tmp/
+.temp/
+Thumbs.db
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+.npmrc
+.yarnrc.local
+.credentials/
+credentials.json
+service-account*.json
+framer-website-export-*/
+framer_exports/
+ref file/
+env.env
+
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.backup
+*.tfplan
+*.lock.hcl
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+*.backup
+
+# SSH Keys (never commit private keys)
+terraform-key
+*.pem
+*.pub
+
+
+# OS
 .DS_Store

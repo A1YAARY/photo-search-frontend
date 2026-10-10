@@ -26,6 +26,14 @@ module "cloudfront" {
   bucket_name  = "${var.project_name}-frontend-${var.environment}"
 }
 
+module "sqs" {
+  source = "../../modules/sqs"
+
+  project_name      = var.project_name
+  environment       = var.environment
+  photos_bucket_arn = module.s3_vector.photos_bucket_arn
+}
+
 module "lambda" {
   source = "../../modules/lambda"
 
@@ -43,5 +51,19 @@ module "lambda" {
   photos_bucket_name         = module.s3_vector.photos_bucket_name
   vector_bucket_arn          = module.s3_vector.vector_bucket_arn
   vector_bucket_name         = module.s3_vector.vector_bucket_name
+  sqs_queue_arn              = module.sqs.queue_arn
+  image_tag                  = var.image_tag
   allowed_origins            = concat(var.allowed_origins, ["https://${module.cloudfront.cloudfront_domain_name}"])
+}
+
+resource "aws_s3_bucket_notification" "photos_created" {
+  bucket = module.s3_vector.photos_bucket_name
+
+  queue {
+    queue_arn     = module.sqs.queue_arn
+    events        = ["s3:ObjectCreated:*"]
+    filter_prefix = "events/"
+  }
+
+  depends_on = [module.sqs]
 }

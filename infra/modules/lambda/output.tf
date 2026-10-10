@@ -18,3 +18,19 @@ output "photos_lambda_arn" {
 output "search_lambda_arn" {
   value = aws_lambda_function.search_lambda.arn
 }
+
+output "photo_processor_lambda_arn" {
+  value = aws_lambda_function.photo_processor_lambda.arn
+}
+
+output "selfie_search_lambda_arn" {
+  value = aws_lambda_function.selfie_search_lambda.arn
+}
+
+output "photo_processor_ecr_repository_url" {
+  value = aws_ecr_repository.photo_processor.repository_url
+}
+
+output "selfie_search_ecr_repository_url" {
+  value = aws_ecr_repository.selfie_search.repository_url
+}
