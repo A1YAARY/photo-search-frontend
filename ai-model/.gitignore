@@ -1,0 +1,8 @@
+.env
+
+_pycache_/
+
+insightface-models/
+
+models/
+.DS_STORE
