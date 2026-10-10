@@ -3,21 +3,6 @@ output "api_endpoint" {
   description = "Dev API Gateway endpoint URL"
 }
 
-output "frontend_cloudfront_domain" {
-  value       = module.cloudfront.cloudfront_domain_name
-  description = "Dev CloudFront URL for static frontend"
-}
-
-output "frontend_s3_bucket" {
-  value       = module.cloudfront.frontend_bucket_name
-  description = "Dev S3 bucket name for static frontend uploads"
-}
-
-output "frontend_cloudfront_distribution_id" {
-  value       = module.cloudfront.cloudfront_distribution_id
-  description = "Dev CloudFront distribution ID (for cache invalidation)"
-}
-
 output "photos_bucket_name" {
   value = module.s3_vector.photos_bucket_name
 }

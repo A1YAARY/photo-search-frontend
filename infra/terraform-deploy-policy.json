@@ -1,104 +1,121 @@
 {
-  "Version": "2012-10-17",
-  "Statement": [
-    {
-      "Sid": "StateBucket",
-      "Effect": "Allow",
-      "Action": ["s3:*"],
-      "Resource": [
-        "arn:aws:s3:::photo-search-terraform-state",
-        "arn:aws:s3:::photo-search-terraform-state/*",
-        "arn:aws:s3:::photo-search-*",
-        "arn:aws:s3:::photo-search-*/*"
-      ]
-    },
-    {
-      "Sid": "DynamoDB",
-      "Effect": "Allow",
-      "Action": ["dynamodb:*"],
-      "Resource": [
-        "arn:aws:dynamodb:*:*:table/photo-search-*",
-        "arn:aws:dynamodb:*:*:table/photo-search-*/index/*"
-      ]
-    },
-    {
-      "Sid": "SQS",
-      "Effect": "Allow",
-      "Action": ["sqs:*"],
-      "Resource": "arn:aws:sqs:*:*:photo-search-*"
-    },
-    {
-      "Sid": "Lambda",
-      "Effect": "Allow",
-      "Action": ["lambda:*"],
-      "Resource": "arn:aws:lambda:*:*:function:photo-search-*"
-    },
-    {
-      "Sid": "LambdaEventSourceMappings",
-      "Effect": "Allow",
-      "Action": [
-        "lambda:CreateEventSourceMapping",
-        "lambda:DeleteEventSourceMapping",
-        "lambda:GetEventSourceMapping",
-        "lambda:UpdateEventSourceMapping",
-        "lambda:ListEventSourceMappings"
-      ],
-      "Resource": "*"
-    },
-    {
-      "Sid": "ECR",
-      "Effect": "Allow",
-      "Action": ["ecr:*"],
-      "Resource": "arn:aws:ecr:*:*:repository/photo-search-*"
-    },
-    {
-      "Sid": "ECRAuth",
-      "Effect": "Allow",
-      "Action": ["ecr:GetAuthorizationToken"],
-      "Resource": "*"
-    },
-    {
-      "Sid": "ApiGateway",
-      "Effect": "Allow",
-      "Action": ["apigateway:*"],
-      "Resource": "*"
-    },
-    {
-      "Sid": "CloudFront",
-      "Effect": "Allow",
-      "Action": ["cloudfront:*"],
-      "Resource": "*"
-    },
-    {
-      "Sid": "IamForLambdaExecRole",
-      "Effect": "Allow",
-      "Action": [
-        "iam:CreateRole",
-        "iam:DeleteRole",
-        "iam:GetRole",
-        "iam:TagRole",
-        "iam:PutRolePolicy",
-        "iam:DeleteRolePolicy",
-        "iam:GetRolePolicy",
-        "iam:AttachRolePolicy",
-        "iam:DetachRolePolicy",
-        "iam:ListRolePolicies",
-        "iam:ListAttachedRolePolicies",
-        "iam:PassRole"
-      ],
-      "Resource": "arn:aws:iam::*:role/photo-search-*"
-    },
-    {
-      "Sid": "Logs",
-      "Effect": "Allow",
-      "Action": [
-        "logs:CreateLogGroup",
-        "logs:DeleteLogGroup",
-        "logs:DescribeLogGroups",
-        "logs:PutRetentionPolicy",
-        "logs:TagResource"
-      ],
-      "Resource": "*"
-    }
-  ]
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Sid": "StateBucket",
+            "Effect": "Allow",
+            "Action": [
+                "s3:*"
+            ],
+            "Resource": [
+                "arn:aws:s3:::photo-search-terraform-state",
+                "arn:aws:s3:::photo-search-terraform-state/*",
+                "arn:aws:s3:::photo-search-*",
+                "arn:aws:s3:::photo-search-*/*"
+            ]
+        },
+        {
+            "Sid": "DynamoDB",
+            "Effect": "Allow",
+            "Action": [
+                "dynamodb:*"
+            ],
+            "Resource": [
+                "arn:aws:dynamodb:*:*:table/photo-search-*",
+                "arn:aws:dynamodb:*:*:table/photo-search-*/index/*"
+            ]
+        },
+        {
+            "Sid": "SQS",
+            "Effect": "Allow",
+            "Action": [
+                "sqs:*"
+            ],
+            "Resource": "arn:aws:sqs:*:*:photo-search-*"
+        },
+        {
+            "Sid": "Lambda",
+            "Effect": "Allow",
+            "Action": [
+                "lambda:*"
+            ],
+            "Resource": "arn:aws:lambda:*:*:function:photo-search-*"
+        },
+        {
+            "Sid": "LambdaEventSourceMappings",
+            "Effect": "Allow",
+            "Action": [
+                "lambda:CreateEventSourceMapping",
+                "lambda:DeleteEventSourceMapping",
+                "lambda:GetEventSourceMapping",
+                "lambda:UpdateEventSourceMapping",
+                "lambda:ListEventSourceMappings"
+            ],
+            "Resource": "*"
+        },
+        {
+            "Sid": "ECR",
+            "Effect": "Allow",
+            "Action": [
+                "ecr:*"
+            ],
+            "Resource": "arn:aws:ecr:*:*:repository/photo-search-*"
+        },
+        {
+            "Sid": "ECRAuth",
+            "Effect": "Allow",
+            "Action": [
+                "ecr:GetAuthorizationToken"
+            ],
+            "Resource": "*"
+        },
+        {
+            "Sid": "ApiGateway",
+            "Effect": "Allow",
+            "Action": [
+                "apigateway:*"
+            ],
+            "Resource": "*"
+        },
+        {
+            "Sid": "CloudFront",
+            "Effect": "Allow",
+            "Action": [
+                "cloudfront:*"
+            ],
+            "Resource": "*"
+        },
+        {
+            "Sid": "IamForLambdaExecRole",
+            "Effect": "Allow",
+            "Action": [
+                "iam:CreateRole",
+                "iam:DeleteRole",
+                "iam:GetRole",
+                "iam:TagRole",
+                "iam:PutRolePolicy",
+                "iam:DeleteRolePolicy",
+                "iam:GetRolePolicy",
+                "iam:AttachRolePolicy",
+                "iam:DetachRolePolicy",
+                "iam:ListRolePolicies",
+                "iam:ListAttachedRolePolicies",
+                "iam:PassRole",
+                "iam:ListInstanceProfilesForRole"
+            ],
+            "Resource": "arn:aws:iam::*:role/photo-search-*"
+        },
+        {
+            "Sid": "Logs",
+            "Effect": "Allow",
+            "Action": [
+                "logs:CreateLogGroup",
+                "logs:DeleteLogGroup",
+                "logs:DescribeLogGroups",
+                "logs:PutRetentionPolicy",
+                "logs:TagResource"
+            ],
+            "Resource": "*"
+        }
+    ]
 }

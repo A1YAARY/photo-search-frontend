@@ -8,7 +8,12 @@ on:
 
 env:
   AWS_REGION: ap-south-1
-  TF_DIR: infra/environments/dev
+  TERRAFORM_DIR: infra/environments/dev
+  # S3 path holding the InsightFace buffalo_l model weights, uploaded once
+  # ahead of time with:
+  #   aws s3 cp --recursive <local buffalo_l dir> s3://$MODEL_S3_BUCKET/insightface/buffalo_l/
+  MODEL_S3_BUCKET: ${{ vars.MODEL_S3_BUCKET }}
+  MODEL_S3_PREFIX: insightface/buffalo_l
 
 jobs:
   deploy:
@@ -19,6 +24,24 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: "**/package-lock.json"
+
+      # Each Node lambda is zipped straight off disk by Terraform's
+      # archive_file data source, so node_modules must already exist here
+      # before any `terraform apply` runs.
+      - name: Install Node lambda dependencies
+        run: |
+          for dir in lambda/auth-lambda lambda/events-lambda lambda/photos-lambda lambda/search-lambda; do
+            echo "::group::npm ci - $dir"
+            npm ci --omit=dev --prefix "$dir"
+            echo "::endgroup::"
+          done
+
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
@@ -26,27 +49,56 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ env.AWS_REGION }}
 
+      # Model weights (~560MB) aren't committed to git. Fetch them from S3
+      # into the exact local path each Dockerfile already COPYs from
+      # (models/insightface/ -> /tmp/insightface/models/buffalo_l).
+      - name: Download InsightFace model weights from S3
+        run: |
+          for dir in lambda/photo-processor-lambda lambda/selfie-search-lambda; do
+            mkdir -p "$dir/models/insightface"
+            aws s3 cp --recursive --no-progress \
+              "s3://${{ env.MODEL_S3_BUCKET }}/${{ env.MODEL_S3_PREFIX }}/" \
+              "$dir/models/insightface/"
+          done
+
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: "1.14.6"
 
       - name: Terraform init
-        working-directory: ${{ env.TF_DIR }}
+        working-directory: ${{ env.TERRAFORM_DIR }}
         run: terraform init -input=false
+
+      - name : Terraform workspace list  
+        working-directory: ${{env.TERRAFORM_DIR}}
+        run : terraform workspace list
+
+      - name : Terraform workspace checkout  
+        working-directory: ${{env.TERRAFORM_DIR}}
+        run : terraform workspace select dev || terraform workspace new dev    
+    
+      
+      - name: Terraform validate
+        working-directory: ${{ env.TERRAFORM_DIR }}
+        run: terraform validate 
+      
+      - name: Terraform plan
+        working-directory: ${{ env.TERRAFORM_DIR }}
+        run: terraform plan
 
       # ECR repos must exist before we can push images to them, and before
       # the full apply tries to create Lambdas pointing at an image tag.
       - name: Terraform apply (ECR repos only)
-        working-directory: ${{ env.TF_DIR }}
+        working-directory: ${{ env.TERRAFORM_DIR }}
         run: |
           terraform apply -auto-approve -input=false \
             -target=module.lambda.aws_ecr_repository.photo_processor \
             -target=module.lambda.aws_ecr_repository.selfie_search
 
       - name: Terraform output (ECR repo URLs)
-        id: tf_ecr
-        working-directory: ${{ env.TF_DIR }}
+        id: TERRAFORM_ECR
+        working-directory: ${{ env.TERRAFORM_DIR }}
         run: |
           echo "photo_processor_repo=$(terraform output -raw photo_processor_ecr_repository_url)" >> "$GITHUB_OUTPUT"
           echo "selfie_search_repo=$(terraform output -raw selfie_search_ecr_repository_url)" >> "$GITHUB_OUTPUT"
@@ -59,50 +111,27 @@ jobs:
         with:
           context: lambda/photo-processor-lambda
           push: true
-          tags: ${{ steps.tf_ecr.outputs.photo_processor_repo }}:${{ github.sha }}, ${{ steps.tf_ecr.outputs.photo_processor_repo }}:latest
+          tags: ${{ steps.TERRAFORM_ECR.outputs.photo_processor_repo }}:${{ github.sha }}, ${{ steps.TERRAFORM_ECR.outputs.photo_processor_repo }}:latest
 
       - name: Build and push selfie-search image
         uses: docker/build-push-action@v6
         with:
           context: lambda/selfie-search-lambda
           push: true
-          tags: ${{ steps.tf_ecr.outputs.selfie_search_repo }}:${{ github.sha }}, ${{ steps.tf_ecr.outputs.selfie_search_repo }}:latest
+          tags: ${{ steps.TERRAFORM_ECR.outputs.selfie_search_repo }}:${{ github.sha }}, ${{ steps.TERRAFORM_ECR.outputs.selfie_search_repo }}:latest
 
       # Full apply: creates/updates everything else and points both Lambdas
       # at the image tag we just pushed (image_tag defaults to "latest" in
       # the lambda module; pin to github.sha here for a traceable deploy).
       - name: Terraform apply (full)
-        working-directory: ${{ env.TF_DIR }}
+        working-directory: ${{ env.TERRAFORM_DIR }}
         run: terraform apply -auto-approve -input=false -var="image_tag=${{ github.sha }}"
 
       - name: Terraform output (frontend + API)
         id: tf_out
-        working-directory: ${{ env.TF_DIR }}
+        working-directory: ${{ env.TERRAFORM_DIR }}
         run: |
           echo "api_endpoint=$(terraform output -raw api_endpoint)" >> "$GITHUB_OUTPUT"
           echo "frontend_bucket=$(terraform output -raw frontend_s3_bucket)" >> "$GITHUB_OUTPUT"
           echo "distribution_id=$(terraform output -raw frontend_cloudfront_distribution_id)" >> "$GITHUB_OUTPUT"
 
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-          cache: "npm"
-          cache-dependency-path: frontend/package-lock.json
-
-      - name: Build frontend
-        working-directory: frontend
-        env:
-          REACT_APP_API_URL: ${{ steps.tf_out.outputs.api_endpoint }}
-        run: |
-          npm ci
-          npm run build
-
-      - name: Deploy frontend to S3
-        run: aws s3 sync frontend/build s3://${{ steps.tf_out.outputs.frontend_bucket }} --delete
-
-      - name: Invalidate CloudFront cache
-        run: |
-          aws cloudfront create-invalidation \
-            --distribution-id ${{ steps.tf_out.outputs.distribution_id }} \
-            --paths "/*"

@@ -20,13 +20,7 @@ module "s3_vector" {
 
 
 
-module "cloudfront" {
-  source = "../../modules/cloudfront"
 
-  project_name = var.project_name
-  environment  = var.environment
-  bucket_name  = "${var.project_name}-frontend-${var.environment}"
-}
 
 module "sqs" {
   source = "../../modules/sqs"
@@ -55,7 +49,7 @@ module "lambda" {
   vector_bucket_name         = module.s3_vector.vector_bucket_name
   sqs_queue_arn              = module.sqs.queue_arn
   image_tag                  = var.image_tag
-  allowed_origins            = ["http://localhost:3000", "https://${module.cloudfront.cloudfront_domain_name}"]
+  allowed_origins            = ["http://localhost:3000"]
 }
 
 # Wire S3 ObjectCreated notifications (new photo uploads) to the SQS queue
