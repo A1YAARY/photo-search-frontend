@@ -22,6 +22,10 @@ function buildResponse(statusCode, body, cookies = []) {
 
 export const handler = async (event) => {
   try {
+    if ((event.httpMethod || event.requestContext?.http?.method) === "OPTIONS") {
+      return { statusCode: 204, headers: {}, body: "" };
+    }
+
     const httpMethod = event.httpMethod || event.requestContext?.http?.method;
     const path = event.path || event.requestContext?.http?.path;
     const body = event.body ? (typeof event.body === "string" ? JSON.parse(event.body) : event.body) : {};

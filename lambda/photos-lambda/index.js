@@ -15,6 +15,10 @@ function buildResponse(statusCode, body) {
 
 export const handler = async (event) => {
   try {
+    if ((event.httpMethod || event.requestContext?.http?.method) === "OPTIONS") {
+      return { statusCode: 204, headers: {}, body: "" };
+    }
+
     const path = event.path || event.requestContext?.http?.path;
     const body = event.body ? (typeof event.body === "string" ? JSON.parse(event.body) : event.body) : {};
     const userEmail = event.requestContext?.authorizer?.claims?.email || event.headers?.["x-user-email"] || "user";

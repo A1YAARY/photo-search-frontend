@@ -15,6 +15,10 @@ function buildResponse(statusCode, body) {
 
 export const handler = async (event) => {
   try {
+    if ((event.httpMethod || event.requestContext?.http?.method) === "OPTIONS") {
+      return { statusCode: 204, headers: {}, body: "" };
+    }
+
     const httpMethod = event.httpMethod || event.requestContext?.http?.method;
     const path = event.path || event.requestContext?.http?.path;
     const pathParameters = event.pathParameters || {};
