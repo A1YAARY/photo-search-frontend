@@ -136,7 +136,7 @@ resource "aws_lambda_function" "auth_lambda" {
   function_name    = "${var.project_name}-auth-${var.environment}"
   role             = aws_iam_role.lambda_exec.arn
   handler          = "index.handler"
-  runtime          = "nodejs20.x"
+  runtime          = "nodejs22.x"
   timeout          = 30
   memory_size      = 256
 

@@ -34,7 +34,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
           cache: "npm"
           cache-dependency-path: "**/package-lock.json"
 
@@ -139,6 +139,3 @@ jobs:
         working-directory: ${{ env.TERRAFORM_DIR }}
         run: |
           echo "api_endpoint=$(terraform output -raw api_endpoint)" >> "$GITHUB_OUTPUT"
-          echo "frontend_bucket=$(terraform output -raw frontend_s3_bucket)" >> "$GITHUB_OUTPUT"
-          echo "distribution_id=$(terraform output -raw frontend_cloudfront_distribution_id)" >> "$GITHUB_OUTPUT"
-
