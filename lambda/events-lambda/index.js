@@ -25,8 +25,8 @@ export const handler = async (event) => {
     const body = event.body ? (typeof event.body === "string" ? JSON.parse(event.body) : event.body) : {};
     const userId = event.requestContext?.authorizer?.claims?.sub || event.headers?.["x-user-id"];
 
-    if (pathParameters.code && httpMethod === "GET") {
-      const eventData = await eventManager.getEventByCode(pathParameters.code);
+    if (pathParameters.proxy && httpMethod === "GET") {
+      const eventData = await eventManager.getEventByCode(pathParameters.proxy);
       return buildResponse(200, eventData);
     }
 
