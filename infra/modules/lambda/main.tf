@@ -160,7 +160,7 @@ resource "aws_lambda_function" "events_lambda" {
   function_name    = "${var.project_name}-events-${var.environment}"
   role             = aws_iam_role.lambda_exec.arn
   handler          = "index.handler"
-  runtime          = "nodejs20.x"
+  runtime          = "nodejs22.x"
   timeout          = 30
   memory_size      = 256
 
@@ -183,7 +183,7 @@ resource "aws_lambda_function" "photos_lambda" {
   function_name    = "${var.project_name}-photos-${var.environment}"
   role             = aws_iam_role.lambda_exec.arn
   handler          = "index.handler"
-  runtime          = "nodejs20.x"
+  runtime          = "nodejs22.x"
   timeout          = 30
   memory_size      = 256
 
@@ -207,7 +207,7 @@ resource "aws_lambda_function" "search_lambda" {
   function_name    = "${var.project_name}-search-${var.environment}"
   role             = aws_iam_role.lambda_exec.arn
   handler          = "index.handler"
-  runtime          = "nodejs20.x"
+  runtime          = "nodejs22.x"
   timeout          = 30
   memory_size      = 512
 
