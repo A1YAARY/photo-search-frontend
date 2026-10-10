@@ -1,0 +1,22 @@
+output "api_endpoint" {
+  value       = module.lambda.api_endpoint
+  description = "Dev API Gateway endpoint URL"
+}
+
+output "frontend_cloudfront_domain" {
+  value       = module.cloudfront.cloudfront_domain_name
+  description = "Dev CloudFront URL for static frontend"
+}
+
+output "frontend_s3_bucket" {
+  value       = module.cloudfront.frontend_bucket_name
+  description = "Dev S3 bucket name for static frontend uploads"
+}
+
+output "photos_bucket_name" {
+  value = module.s3_vector.photos_bucket_name
+}
+
+output "vector_bucket_name" {
+  value = module.s3_vector.vector_bucket_name
+}

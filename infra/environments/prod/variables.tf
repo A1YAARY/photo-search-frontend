@@ -1,0 +1,19 @@
+variable "aws_region" {
+  type    = string
+  default = "ap-south-1"
+}
+
+variable "environment" {
+  type    = string
+  default = "prod"
+}
+
+variable "project_name" {
+  type    = string
+  default = "photo-search"
+}
+
+variable "allowed_origins" {
+  type    = list(string)
+  default = ["https://yourdomain.com"]
+}

@@ -7,12 +7,23 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
+  const updateUserState = (userData) => {
+    if (userData && userData.id) {
+      localStorage.setItem("userId", userData.id);
+      setUser(userData);
+    } else {
+      localStorage.removeItem("userId");
+      localStorage.removeItem("token");
+      setUser(false);
+    }
+  };
+
   const checkAuth = useCallback(async () => {
     try {
       const { data } = await api.get("/auth/me");
-      setUser(data);
+      updateUserState(data);
     } catch {
-      setUser(false);
+      updateUserState(false);
     } finally {
       setLoading(false);
     }
@@ -27,12 +38,14 @@ export function AuthProvider({ children }) {
   }, [checkAuth]);
 
   const logout = async () => {
-    try { await api.post("/auth/logout"); } catch {}
-    setUser(false);
+    try {
+      await api.post("/auth/logout");
+    } catch {}
+    updateUserState(false);
   };
 
   return (
-    <AuthContext.Provider value={{ user, setUser, loading, checkAuth, logout }}>
+    <AuthContext.Provider value={{ user, setUser: updateUserState, loading, checkAuth, logout }}>
       {children}
     </AuthContext.Provider>
   );
