@@ -24,6 +24,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Validate required config
+        run: |
+          if [ -z "${{ env.MODEL_S3_BUCKET }}" ]; then
+            echo "::error::MODEL_S3_BUCKET is not set. Add it under Settings > Environments > dev > Variables (or Settings > Secrets and variables > Actions > Variables)."
+            exit 1
+          fi
+
       - name: Setup Node
         uses: actions/setup-node@v4
         with:

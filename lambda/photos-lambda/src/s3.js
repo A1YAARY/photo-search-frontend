@@ -6,15 +6,9 @@ import {
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { GetObjectCommand } from "@aws-sdk/client-s3";
 import { v4 as uuidv4 } from "uuid";
-import { config } from "./config.js";
+import { config } from "./constants/default_values.js";
 
-const s3 = new S3Client({
-  region: config.aws.region,
-  credentials: {
-    accessKeyId: config.aws.accessKeyId,
-    secretAccessKey: config.aws.secretAccessKey,
-  },
-});
+const s3 = new S3Client({ region: config.awsRegion });
 
 /**
  * Upload a base64 data-URL image to S3.
@@ -34,7 +28,7 @@ export async function uploadBase64Image(dataUrl, userId) {
 
     await s3.send(
       new PutObjectCommand({
-        Bucket: config.aws.bucketName,
+        Bucket: config.s3BucketName,
         Key: key,
         Body: buffer,
         ContentType: mime,
@@ -60,7 +54,7 @@ export async function uploadToS3(dataUrl, key) {
 
   await s3.send(
     new PutObjectCommand({
-      Bucket: config.aws.bucketName,
+      Bucket: config.s3BucketName,
       Key: key,
       Body: buffer,
       ContentType: mime,
@@ -77,7 +71,7 @@ export async function getPresignedUrl(key, expiresIn = 3600) {
   try {
     return await getSignedUrl(
       s3,
-      new GetObjectCommand({ Bucket: config.aws.bucketName, Key: key }),
+      new GetObjectCommand({ Bucket: config.s3BucketName, Key: key }),
       { expiresIn }
     );
   } catch (err) {
@@ -92,7 +86,7 @@ export async function getPresignedUrl(key, expiresIn = 3600) {
 export async function deleteObject(key) {
   try {
     await s3.send(
-      new DeleteObjectCommand({ Bucket: config.aws.bucketName, Key: key })
+      new DeleteObjectCommand({ Bucket: config.s3BucketName, Key: key })
     );
   } catch (err) {
     console.warn("S3 delete warning:", err.message);
@@ -103,7 +97,7 @@ export async function deleteObject(key) {
 export async function getUploadPresignedUrl(key, contentType, expiresIn = 300) {
   try {
     const command = new PutObjectCommand({
-      Bucket: config.aws.bucketName,
+      Bucket: config.s3BucketName,
       Key: key,
       ContentType: contentType,
     });

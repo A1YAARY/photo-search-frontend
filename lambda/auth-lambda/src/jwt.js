@@ -1,18 +1,18 @@
 import jwt from "jsonwebtoken";
-import { config } from "./config.js";
+import { config } from "./constants/default_values.js";
 
 export const COOKIE_NAME = "Eventpix_token";
 
 export function createToken(userId) {
-  return jwt.sign({ sub: userId }, config.jwt.secret, {
+  return jwt.sign({ sub: userId }, config.jwtSecret, {
     algorithm: "HS256",
-    expiresIn: `${config.jwt.expireDays}d`,
+    expiresIn: config.jwtExpiresIn,
   });
 }
 
 export function verifyToken(token) {
   try {
-    const payload = jwt.verify(token, config.jwt.secret, { algorithms: ["HS256"] });
+    const payload = jwt.verify(token, config.jwtSecret, { algorithms: ["HS256"] });
     return payload.sub ?? null;
   } catch {
     return null;
