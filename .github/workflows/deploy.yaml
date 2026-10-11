@@ -54,7 +54,7 @@ jobs:
       # (models/insightface/ -> ${LAMBDA_TASK_ROOT}/insightface/models/buffalo_l).
       - name: Download InsightFace model weights from S3
         run: |
-          for dir in lambda/photo-processor-lambda lambda/selfie-search-lambda; do
+          for dir in lambda/face-lambda; do
             mkdir -p "$dir/models/insightface"
             aws s3 cp --recursive --no-progress \
               "s3://${{ env.MODEL_S3_BUCKET }}/${{ env.MODEL_S3_PREFIX }}/" \
@@ -85,32 +85,23 @@ jobs:
         working-directory: ${{ env.TERRAFORM_DIR }}
         run: |
           terraform apply -auto-approve -input=false \
-            -target=module.lambda.aws_ecr_repository.photo_processor \
-            -target=module.lambda.aws_ecr_repository.selfie_search
+            -target=module.lambda.aws_ecr_repository.face_lambda
 
       - name: Terraform output (ECR repo URLs)
         id: TERRAFORM_ECR
         working-directory: ${{ env.TERRAFORM_DIR }}
         run: |
-          echo "photo_processor_repo=$(terraform output -raw photo_processor_ecr_repository_url)" >> "$GITHUB_OUTPUT"
-          echo "selfie_search_repo=$(terraform output -raw selfie_search_ecr_repository_url)" >> "$GITHUB_OUTPUT"
+          echo "face_lambda_repo=$(terraform output -raw face_lambda_ecr_repository_url)" >> "$GITHUB_OUTPUT"
 
       - name: Login to Amazon ECR
         uses: aws-actions/amazon-ecr-login@v2
 
-      - name: Build and push photo-processor image
+      - name: Build and push face-lambda image
         uses: docker/build-push-action@v6
         with:
-          context: lambda/photo-processor-lambda
+          context: lambda/face-lambda
           push: true
-          tags: ${{ steps.TERRAFORM_ECR.outputs.photo_processor_repo }}:${{ github.sha }}, ${{ steps.TERRAFORM_ECR.outputs.photo_processor_repo }}:latest
-
-      - name: Build and push selfie-search image
-        uses: docker/build-push-action@v6
-        with:
-          context: lambda/selfie-search-lambda
-          push: true
-          tags: ${{ steps.TERRAFORM_ECR.outputs.selfie_search_repo }}:${{ github.sha }}, ${{ steps.TERRAFORM_ECR.outputs.selfie_search_repo }}:latest
+          tags: ${{ steps.TERRAFORM_ECR.outputs.face_lambda_repo }}:${{ github.sha }}, ${{ steps.TERRAFORM_ECR.outputs.face_lambda_repo }}:latest
 
       # Full apply: creates/updates everything else and points both Lambdas
       # at the image tag we just pushed (image_tag defaults to "latest" in

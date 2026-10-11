@@ -110,27 +110,13 @@ export default function DashboardPage() {
       // 3. Upload to S3
       await uploadToS3(url, file);
 
-      // 4. Call Lambda
-      const response = await fetch(
-        `https://wes6s7ltvgo3chsoticyuvjox40bnsps.lambda-url.ap-south-1.on.aws/?event_code=${user.email}-${eventCode}`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            event: {
-              bucket: "photo-search-image",
-              name: key,
-            },
-          }),
-        }
-      );
+      // 4. Match against the event's stored face embeddings
+      const { data } = await api.post("/selfie-search", {
+        eventCode: `${user.email}-${eventCode}`,
+        key,
+      });
 
-      const raw = await response.json();
-      const parsed = JSON.parse(raw.body);
-
-      setResults(parsed.urls);
+      setResults((data.matches || []).map((m) => m.url));
 
     } catch (err) {
       console.error("Search error:", err);

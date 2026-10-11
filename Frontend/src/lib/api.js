@@ -29,6 +29,12 @@ api.interceptors.request.use(
     if (userId) {
       config.headers["x-user-id"] = userId;
     }
+    // photos-lambda builds the S3 event folder from this, so it must match the
+    // email used when searching (see DashboardPage onSearch).
+    const userEmail = localStorage.getItem("userEmail");
+    if (userEmail) {
+      config.headers["x-user-email"] = userEmail;
+    }
     return config;
   },
   (error) => Promise.reject(error)
@@ -42,6 +48,7 @@ api.interceptors.response.use(
       // Clear invalid session tokens if 401 Unauthorized
       localStorage.removeItem("token");
       localStorage.removeItem("userId");
+      localStorage.removeItem("userEmail");
     }
     return Promise.reject(error);
   }

@@ -20,6 +20,6 @@ variable "allowed_origins" {
 
 variable "image_tag" {
   type        = string
-  description = "Tag of the photo-processor/selfie-search images to deploy"
+  description = "Tag of the face-lambda image (processor + search) to deploy"
   default     = "latest"
 }

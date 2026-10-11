@@ -7,10 +7,6 @@ output "photos_bucket_name" {
   value = module.s3_vector.photos_bucket_name
 }
 
-output "photo_processor_ecr_repository_url" {
-  value = module.lambda.photo_processor_ecr_repository_url
-}
-
-output "selfie_search_ecr_repository_url" {
-  value = module.lambda.selfie_search_ecr_repository_url
+output "face_lambda_ecr_repository_url" {
+  value = module.lambda.face_lambda_ecr_repository_url
 }

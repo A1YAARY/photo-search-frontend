@@ -48,11 +48,11 @@ def lambda_handler(event, context):
             body = json.loads(body)
 
         event_code = body.get("eventCode")
-        selfie_bucket = body.get("bucket")
+        selfie_bucket = body.get("bucket") or PHOTOS_BUCKET
         selfie_key = body.get("key")
 
-        if not event_code or not selfie_bucket or not selfie_key:
-            return build_response(400, {"detail": "eventCode, bucket and key are required."})
+        if not event_code or not selfie_key:
+            return build_response(400, {"detail": "eventCode and key are required."})
 
         selfie_path = download_image(selfie_bucket, selfie_key)
         try:

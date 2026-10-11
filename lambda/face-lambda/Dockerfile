@@ -1,5 +1,10 @@
 # Build context is this directory, e.g.:
-#   docker build -t photo-processor .
+#   docker build -t face-lambda .
+#
+# One image, two Lambda functions. Each function picks its handler through
+# image_config.command in Terraform:
+#   processor.lambda_handler  (SQS-triggered: photo -> face embeddings -> DynamoDB)
+#   search.lambda_handler     (API-triggered: selfie -> match -> deliver + delete)
 # This base image bundles the AWS Lambda Runtime Interface Client (RIC).
 FROM public.ecr.aws/lambda/python:3.10
 
@@ -19,14 +24,14 @@ RUN pip install --no-cache-dir --prefer-binary -r requirements.txt
 # Shared helpers (face engine, S3/DynamoDB clients)
 COPY common ./common
 
-# Model weights baked into the image, used to run face detection/embedding
-# on photos uploaded to the photos bucket.
+# Model weights baked into the image, used to run face detection/embedding.
 # Not under /tmp: Lambda mounts its own empty /tmp at runtime, hiding image contents there.
 COPY models/insightface ${LAMBDA_TASK_ROOT}/insightface/models/buffalo_l
 
 # Function code
-COPY app.py .
+COPY processor.py search.py ./
 
 ENV MPLCONFIGDIR=/tmp/matplotlib
 
-CMD ["app.lambda_handler"]
+# Default handler; the search function overrides it in Terraform.
+CMD ["processor.lambda_handler"]

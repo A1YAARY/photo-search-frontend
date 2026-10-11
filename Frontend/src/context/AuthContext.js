@@ -10,9 +10,12 @@ export function AuthProvider({ children }) {
   const updateUserState = (userData) => {
     if (userData && userData.id) {
       localStorage.setItem("userId", userData.id);
+
+      if (userData.email) localStorage.setItem("userEmail", userData.email);
       setUser(userData);
     } else {
       localStorage.removeItem("userId");
+      localStorage.removeItem("userEmail");
       localStorage.removeItem("token");
       setUser(false);
     }

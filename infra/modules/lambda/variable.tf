@@ -61,6 +61,6 @@ variable "sqs_queue_arn" {
 
 variable "image_tag" {
   type        = string
-  description = "Tag to deploy for the photo-processor / selfie-search container images. Build and push the image to the ECR repo (see module outputs) before applying with a new tag."
+  description = "Tag to deploy for the face-lambda container image (used by both the photo-processor and selfie-search functions). Build and push the image to the ECR repo (see module outputs) before applying with a new tag."
   default     = "latest"
 }
