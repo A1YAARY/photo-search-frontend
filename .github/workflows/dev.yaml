@@ -64,7 +64,12 @@ jobs:
         run: |
           for dir in lambda/face-lambda; do
             mkdir -p "$dir/models/insightface"
+            # Only the 5 buffalo_l files InsightFace uses; anything else left in the
+            # prefix (old model.onnx, R50-*) is ignored.
             aws s3 cp --recursive --no-progress \
+              --exclude "*" \
+              --include "1k3d68.onnx" --include "2d106det.onnx" --include "det_10g.onnx" \
+              --include "genderage.onnx" --include "w600k_r50.onnx" \
               "s3://${{ env.MODEL_S3_BUCKET }}/${{ env.MODEL_S3_PREFIX }}/" \
               "$dir/models/insightface/"
           done

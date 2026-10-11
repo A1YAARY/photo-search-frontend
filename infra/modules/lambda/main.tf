@@ -380,16 +380,10 @@ resource "aws_apigatewayv2_route" "events" {
   target    = "integrations/${aws_apigatewayv2_integration.events.id}"
 }
 
-# {proxy+} needs at least one segment, so the collection root needs its own routes
+# {proxy+} needs at least one segment, so the collection root (/api/events) needs its own route
 resource "aws_apigatewayv2_route" "events_root" {
   api_id    = aws_apigatewayv2_api.http_api.id
   route_key = "ANY /api/events"
-  target    = "integrations/${aws_apigatewayv2_integration.events.id}"
-}
-
-resource "aws_apigatewayv2_route" "events_root_slash" {
-  api_id    = aws_apigatewayv2_api.http_api.id
-  route_key = "ANY /api/events/"
   target    = "integrations/${aws_apigatewayv2_integration.events.id}"
 }
 
