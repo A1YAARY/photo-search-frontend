@@ -4,6 +4,8 @@ import numpy as np
 import psycopg
 from pgvector.psycopg import register_vector
 
+EVENT_RETENTION_DAYS = int(os.getenv("EVENT_RETENTION_DAYS", "15"))
+
 _conn = None
 
 
@@ -109,3 +111,22 @@ def delete_by_s3_keys(s3_keys):
             cur.execute("DELETE FROM face_embeddings WHERE s3_key = ANY(%s)", (list(s3_keys),))
 
     _run(op)
+
+
+def event_is_open(event_code):
+    """True while the event exists and is younger than the retention window (events.created_at).
+    Older events are treated as gone, exactly like the API does."""
+
+    def op(conn):
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT 1 FROM events
+                WHERE event_code = %s AND is_active AND NOT is_deleted
+                  AND created_at > now() - make_interval(days => %s)
+                """,
+                (event_code, EVENT_RETENTION_DAYS),
+            )
+            return cur.fetchone() is not None
+
+    return _run(op)

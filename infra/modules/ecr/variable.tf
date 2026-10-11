@@ -20,8 +20,8 @@ variable "source_dir" {
   description = "Docker build context: directory with the Dockerfile, code and model weights"
 }
 
-variable "image_expiration_days" {
+variable "images_to_keep" {
   type        = number
-  description = "Days after which pushed images are expired from the repository"
-  default     = 15
+  description = "How many of the newest images to keep in the repository; older ones are expired"
+  default     = 5
 }

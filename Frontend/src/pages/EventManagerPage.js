@@ -5,7 +5,7 @@ import {
 } from "lucide-react";
 import { api, formatApiErrorDetail } from "../lib/api";
 import { uploadToS3 } from "../lib/upload";
-import { EVENT_LIMIT_BYTES, formatBytes } from "../lib/format";
+import { EVENT_LIMIT_BYTES, expiryLabel, formatBytes } from "../lib/format";
 import GradientButton from "../components/GradientButton";
 import ThemeToggle from "../components/ThemeToggle";
 import ProfileMenu from "../components/ProfileMenu";
@@ -116,7 +116,8 @@ export default function EventManagerPage() {
     setCreating(true);
     setError("");
     try {
-      await api.post("/events", { name: eventName.trim(), code: eventCode.trim() });
+      const { data } = await api.post("/events", { name: eventName.trim(), code: eventCode.trim() });
+      setEventsList((prev) => [{ id: data.id, name: data.name, code: data.code, expiresAt: data.expiresAt }, ...prev]);
       setEventCode((c) => c.trim());
       setStep(2);
     } catch (err) {
@@ -156,6 +157,7 @@ export default function EventManagerPage() {
     setError("");
   };
 
+  const expiresAt = eventsList.find((ev) => ev.code === eventCode)?.expiresAt;
   const selectedBytes = useMemo(() => selected.reduce((sum, p) => sum + p.file.size, 0), [selected]);
   const limitBytes = usage?.limitBytes ?? EVENT_LIMIT_BYTES;
   const usedBytes = usage?.usedBytes ?? 0;
@@ -289,7 +291,7 @@ export default function EventManagerPage() {
           <div className="space-y-10">
             <div className="text-center">
               <h1 className="font-heading font-extrabold text-4xl tracking-tighter">Create a <span className="text-gradient">photo vault</span></h1>
-              <p className="mt-4 text-fg-muted">Set up an event code so guests can find their photos. Each event holds up to {formatBytes(EVENT_LIMIT_BYTES)}.</p>
+              <p className="mt-4 text-fg-muted">Set up an event code so guests can find their photos. Each event holds up to {formatBytes(EVENT_LIMIT_BYTES)} and stays available for 15 days.</p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -324,7 +326,7 @@ export default function EventManagerPage() {
                         >
                           <span className="min-w-0">
                             <span className="block font-medium truncate">{ev.name}</span>
-                            <span className="block text-xs text-fg-subtle tracking-widest font-semibold">{ev.code}</span>
+                            <span className="block text-xs text-fg-subtle"><span className="tracking-widest font-semibold">{ev.code}</span>{ev.expiresAt && <> · {expiryLabel(ev.expiresAt)}</>}</span>
                           </span>
                           <ArrowRight className="h-4 w-4 text-fg-faint group-hover:text-fg group-hover:translate-x-0.5 transition" />
                         </button>
@@ -347,7 +349,7 @@ export default function EventManagerPage() {
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
                 <h1 className="font-heading font-extrabold text-3xl tracking-tight truncate">Upload to <span className="text-gradient">{eventCode}</span></h1>
-                <p className="text-fg-muted mt-1 truncate">{eventName}</p>
+                <p className="text-fg-muted mt-1 truncate">{eventName}{expiresAt && <span className="text-fg-subtle"> · {expiryLabel(expiresAt)}</span>}</p>
               </div>
               <div className="flex items-center gap-2 flex-shrink-0">
                 <button

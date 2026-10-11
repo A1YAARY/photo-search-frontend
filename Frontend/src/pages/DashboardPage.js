@@ -10,6 +10,7 @@ import ThemeToggle from "../components/ThemeToggle";
 import ProfileMenu from "../components/ProfileMenu";
 import { api, formatApiErrorDetail } from "../lib/api";
 import { downloadPhotosAsZip } from "../lib/zip";
+import { expiryLabel } from "../lib/format";
 
 const MAX_SELFIE_BYTES = 10 * 1024 * 1024;
 const RECENT_KEY = "eventpix-recent-codes";
@@ -118,14 +119,6 @@ export default function DashboardPage() {
 
   useEffect(() => stopCamera, [stopCamera]);
 
-  // Found photos are moved out of the event vault: warn before the user loses them.
-  useEffect(() => {
-    if (!results?.length) return undefined;
-    const warn = (e) => { e.preventDefault(); e.returnValue = ""; };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [results]);
-
   const rememberCode = (code) => {
     const next = [code, ...recent.filter((c) => c !== code)].slice(0, 5);
     setRecent(next);
@@ -141,7 +134,7 @@ export default function DashboardPage() {
     setError("");
     try {
       const { data } = await api.get(`/events/${encodeURIComponent(code)}`);
-      setEvent({ name: data.name, code: data.code });
+      setEvent({ name: data.name, code: data.code, expiresAt: data.expiresAt });
       setEventCode(data.code);
     } catch (err) {
       setEvent(null);
@@ -328,7 +321,7 @@ export default function DashboardPage() {
                 <div className="min-w-0 flex-1">
                   <p className="text-xs text-fg-subtle">Searching in</p>
                   <h2 id="step1-title" className="font-semibold text-lg truncate">{event.name}</h2>
-                  <p className="text-xs tracking-widest font-semibold text-fg-subtle">{event.code}</p>
+                  <p className="text-xs text-fg-subtle"><span className="tracking-widest font-semibold">{event.code}</span>{event.expiresAt && <> · {expiryLabel(event.expiresAt)}</>}</p>
                 </div>
                 <button onClick={changeEvent} disabled={searching} className="h-10 px-4 rounded-full text-sm text-fg-muted hover:text-fg hover:bg-surface-high flex items-center gap-2 disabled:opacity-40">
                   <Pencil className="h-3.5 w-3.5" /> Change
@@ -529,7 +522,7 @@ export default function DashboardPage() {
             ) : (
               <>
                 <span className="text-sm flex-1 truncate">
-                  {notice || (selected.size ? `${selected.size} selected` : "Photos are delivered once — save them now")}
+                  {notice || (selected.size ? `${selected.size} selected` : "Tap a photo to select it, or save everything")}
                 </span>
                 {selected.size > 0 && (
                   <>

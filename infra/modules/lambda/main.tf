@@ -144,7 +144,8 @@ resource "aws_lambda_function" "events_lambda" {
 
   environment {
     variables = {
-      DATABASE_URL = var.database_url
+      DATABASE_URL         = var.database_url
+      EVENT_RETENTION_DAYS = tostring(var.event_retention_days)
     }
   }
 
@@ -190,8 +191,9 @@ resource "aws_lambda_function" "search_lambda" {
 
   environment {
     variables = {
-      DATABASE_URL   = var.database_url
-      S3_BUCKET_NAME = var.photos_bucket_name
+      DATABASE_URL         = var.database_url
+      S3_BUCKET_NAME       = var.photos_bucket_name
+      EVENT_RETENTION_DAYS = tostring(var.event_retention_days)
     }
   }
 
@@ -265,8 +267,9 @@ resource "aws_lambda_function" "selfie_search_lambda" {
 
   environment {
     variables = {
-      DATABASE_URL  = var.database_url
-      PHOTOS_BUCKET = var.photos_bucket_name
+      DATABASE_URL         = var.database_url
+      PHOTOS_BUCKET        = var.photos_bucket_name
+      EVENT_RETENTION_DAYS = tostring(var.event_retention_days)
     }
   }
 

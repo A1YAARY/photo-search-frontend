@@ -43,3 +43,9 @@ variable "face_lambda_image_uri" {
   type        = string
   description = "URI (repo:tag) of the face-lambda container image, already pushed. Used by both the photo-processor and selfie-search functions."
 }
+
+variable "event_retention_days" {
+  type        = number
+  description = "Events older than this many days (events.created_at) are hidden from every API"
+  default     = 15
+}

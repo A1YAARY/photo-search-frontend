@@ -1,6 +1,7 @@
 import tempfile
 from urllib.parse import quote
 import boto3
+from botocore.exceptions import ClientError
 
 s3 = boto3.client("s3")
 
@@ -12,8 +13,15 @@ def download_image(bucket, key):
     return tmp.name
 
 
-def copy_object(bucket, source_key, dest_key):
-    s3.copy_object(Bucket=bucket, CopySource={"Bucket": bucket, "Key": source_key}, Key=dest_key)
+def object_exists(bucket, key):
+    """False only when S3 says the object is gone (e.g. expired by the lifecycle rule)."""
+    try:
+        s3.head_object(Bucket=bucket, Key=key)
+        return True
+    except ClientError as err:
+        if err.response.get("Error", {}).get("Code") in ("404", "NoSuchKey", "NotFound"):
+            return False
+        raise
 
 
 def delete_object(bucket, key):

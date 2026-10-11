@@ -19,16 +19,19 @@ resource "aws_ecr_repository" "this" {
 resource "aws_ecr_lifecycle_policy" "this" {
   repository = aws_ecr_repository.this.name
 
+  # Keep the newest N images, expire everything older. Count-based on purpose: an age rule
+  # would eventually expire the image the Lambdas are running from if nothing is deployed
+  # for a while, whereas the newest images are always kept. (ECR can't combine "older than
+  # X days" with "but keep the last N" in a single rule.)
   policy = jsonencode({
     rules = [
       {
         rulePriority = 1
-        description  = "Expire images pushed more than ${var.image_expiration_days} days ago"
+        description  = "Keep only the last ${var.images_to_keep} images"
         selection = {
           tagStatus   = "any"
-          countType   = "sinceImagePushed"
-          countUnit   = "days"
-          countNumber = var.image_expiration_days
+          countType   = "imageCountMoreThan"
+          countNumber = var.images_to_keep
         }
         action = { type = "expire" }
       }

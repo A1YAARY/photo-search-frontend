@@ -9,4 +9,6 @@ export const config = {
   jwtExpiresIn: "7d",
   frontendUrl: process.env.FRONTEND_URL || "http://localhost:3000",
   databaseUrl: process.env.DATABASE_URL,
+  // Events older than this (events.created_at) are hidden from every API.
+  eventRetentionDays: Number(process.env.EVENT_RETENTION_DAYS || 15),
 };

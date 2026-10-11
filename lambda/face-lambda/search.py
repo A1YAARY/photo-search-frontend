@@ -1,18 +1,15 @@
 import json
 import os
-import uuid
 import cv2
-from botocore.exceptions import ClientError
 from concurrent.futures import ThreadPoolExecutor
 
 from common.face_engine import get_face_embeddings
-from common.pg_client import search_faces, delete_by_s3_keys
-from common.s3_client import download_image, copy_object, delete_object, presigned_get_url
+from common.pg_client import event_is_open, search_faces, delete_by_s3_keys
+from common.s3_client import download_image, delete_object, object_exists, presigned_get_url
 
 PHOTOS_BUCKET = os.getenv("PHOTOS_BUCKET")
 SIMILARITY_THRESHOLD = float(os.getenv("SIMILARITY_THRESHOLD", "0.40"))
 MAX_RESULTS = int(os.getenv("MAX_RESULTS", "50"))
-DELIVERED_PREFIX = os.getenv("DELIVERED_PREFIX", "delivered")
 
 
 def build_response(status_code, body):
@@ -27,25 +24,17 @@ def build_response(status_code, body):
     }
 
 
-def deliver_and_remove(event_code, source_key):
-    """Copy the matched photo to a delivered/ prefix, hand back a presigned URL to that
-    copy, then delete the original object so it can't be matched again by a later search."""
+def photo_link(source_key):
+    """Download link for a matched photo, or None if it no longer exists.
+
+    Searching only reads: the photo and its face data stay in the event, so the same person
+    can search again and everyone else in a group shot can find it too. The bucket lifecycle
+    rule removes photos after 15 days."""
+    if not object_exists(PHOTOS_BUCKET, source_key):
+        print(f"[EXPIRED] {source_key}")
+        return None
     filename = source_key.rsplit("/", 1)[-1]
-    delivered_key = f"{DELIVERED_PREFIX}/{event_code}/{uuid.uuid4()}_{filename}"
-
-    try:
-        copy_object(PHOTOS_BUCKET, source_key, delivered_key)
-    except ClientError as err:
-        # The bucket lifecycle rule deletes photos after 15 days but their embeddings stay.
-        if err.response.get("Error", {}).get("Code") in ("NoSuchKey", "404", "NotFound"):
-            print(f"[EXPIRED] {source_key}")
-            return None
-        raise
-
-    url = presigned_get_url(PHOTOS_BUCKET, delivered_key, download_name=filename)
-    delete_object(PHOTOS_BUCKET, source_key)
-
-    return url, filename
+    return presigned_get_url(PHOTOS_BUCKET, source_key, download_name=filename), filename
 
 
 def lambda_handler(event, context):
@@ -63,6 +52,10 @@ def lambda_handler(event, context):
 
         selfie_path = download_image(selfie_bucket, selfie_key)
         try:
+            # Events older than the retention window (events.created_at) are not searchable.
+            if not event_is_open(event_code):
+                return build_response(404, {"detail": "Event not found."})
+
             img = cv2.imread(selfie_path)
             if img is None:
                 return build_response(400, {"detail": "Invalid selfie image."})
@@ -83,21 +76,20 @@ def lambda_handler(event, context):
 
             chosen = sorted(best_by_photo.values(), key=lambda r: -r["similarity"])[:MAX_RESULTS]
 
-            def deliver(row):
-                delivered_photo = deliver_and_remove(event_code, row["s3_key"])
-                if not delivered_photo:
+            def link(row):
+                found = photo_link(row["s3_key"])
+                if not found:
                     return None
-                url, filename = delivered_photo
+                url, filename = found
                 return {"url": url, "filename": filename, "similarity": row["similarity"]}
 
             with ThreadPoolExecutor(max_workers=8) as pool:
-                delivered = list(pool.map(deliver, chosen))
+                links = list(pool.map(link, chosen))
 
-            results = [d for d in delivered if d]
+            results = [item for item in links if item]
 
-            # Every face in a delivered photo goes with it, not just the one that matched.
-            # Rows whose photo had already expired are dropped too.
-            delete_by_s3_keys([row["s3_key"] for row in chosen])
+            # Face data for photos that already expired is stale: drop it so it stops matching.
+            delete_by_s3_keys([row["s3_key"] for row, item in zip(chosen, links) if item is None])
 
             return build_response(200, {"matches": results})
 

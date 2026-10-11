@@ -16,6 +16,6 @@ variable "photos_bucket_name" {
 
 variable "object_expiration_days" {
   type        = number
-  description = "Days after which uploaded photos, selfies and delivered copies are deleted"
+  description = "Days after which uploaded photos and selfies are deleted"
   default     = 15
 }

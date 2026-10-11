@@ -1,6 +1,11 @@
 import { EventModel } from "../../models/EventModel.js";
+import { config } from "../../constants/default_values.js";
 import { InvalidRequestError } from "../../errorhandlers/InvalidRequestError.js";
 import { NotFoundError } from "../../errorhandlers/NotFoundError.js";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+// When the event stops being visible: events.created_at + retention.
+const expiresAt = (createdAt) => new Date(new Date(createdAt).getTime() + config.eventRetentionDays * DAY_MS).toISOString();
 
 class EventManager {
   async getEventByCode(code) {
@@ -18,6 +23,7 @@ class EventManager {
       name: event.name,
       code: event.event_code,
       imageCount: event.bucket_image_count || 0,
+      expiresAt: expiresAt(event.created_at),
     };
   }
 
@@ -34,6 +40,7 @@ class EventManager {
         name: e.name,
         code: e.event_code,
         imageCount: e.bucket_image_count || 0,
+        expiresAt: expiresAt(e.created_at),
       })),
     };
   }
@@ -71,6 +78,7 @@ class EventManager {
       id: newEvent.event_id,
       name: newEvent.name,
       code: newEvent.event_code,
+      expiresAt: expiresAt(newEvent.created_at),
     };
   }
 }
