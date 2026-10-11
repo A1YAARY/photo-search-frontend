@@ -58,7 +58,7 @@ jobs:
 
       # Model weights (~560MB) aren't committed to git. Fetch them from S3
       # into the exact local path each Dockerfile already COPYs from
-      # (models/insightface/ -> /tmp/insightface/models/buffalo_l).
+      # (models/insightface/ -> ${LAMBDA_TASK_ROOT}/insightface/models/buffalo_l).
       - name: Download InsightFace model weights from S3
         run: |
           for dir in lambda/photo-processor-lambda lambda/selfie-search-lambda; do

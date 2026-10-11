@@ -49,14 +49,6 @@ variable "photos_bucket_name" {
   type = string
 }
 
-variable "vector_bucket_arn" {
-  type = string
-}
-
-variable "vector_bucket_name" {
-  type = string
-}
-
 variable "allowed_origins" {
   type    = list(string)
   default = ["*"]

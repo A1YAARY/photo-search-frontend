@@ -15,7 +15,6 @@ module "s3_vector" {
   project_name       = var.project_name
   environment        = var.environment
   photos_bucket_name = "${var.project_name}-photos-${var.environment}"
-  vector_bucket_name = "${var.project_name}-vectors-${var.environment}"
 }
 
 module "cloudfront" {
@@ -49,8 +48,6 @@ module "lambda" {
   face_embeddings_table_name = module.dynamodb.face_embeddings_table_name
   photos_bucket_arn          = module.s3_vector.photos_bucket_arn
   photos_bucket_name         = module.s3_vector.photos_bucket_name
-  vector_bucket_arn          = module.s3_vector.vector_bucket_arn
-  vector_bucket_name         = module.s3_vector.vector_bucket_name
   sqs_queue_arn              = module.sqs.queue_arn
   image_tag                  = var.image_tag
   allowed_origins            = concat(var.allowed_origins, ["https://${module.cloudfront.cloudfront_domain_name}"])

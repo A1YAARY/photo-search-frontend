@@ -1,3 +1,4 @@
+
 # ---------------------------------------------------------
 # Lambda Code Archives
 # ---------------------------------------------------------
@@ -116,9 +117,7 @@ resource "aws_iam_role_policy" "lambda_app_policy" {
         ]
         Resource = [
           var.photos_bucket_arn,
-          "${var.photos_bucket_arn}/*",
-          var.vector_bucket_arn,
-          "${var.vector_bucket_arn}/*"
+          "${var.photos_bucket_arn}/*"
         ]
       }
     ]
@@ -216,7 +215,6 @@ resource "aws_lambda_function" "search_lambda" {
       EVENTS_TABLE          = var.events_table_name
       FACE_EMBEDDINGS_TABLE = var.face_embeddings_table_name
       S3_BUCKET_NAME        = var.photos_bucket_name
-      S3_VECTOR_BUCKET      = var.vector_bucket_name
     }
   }
 

@@ -30,24 +30,3 @@ resource "aws_s3_bucket_cors_configuration" "photos" {
   }
 }
 
-# 2. S3 Vector Storage Bucket (for face embeddings / vector index files)
-resource "aws_s3_bucket" "vector_store" {
-  bucket        = var.vector_bucket_name
-  force_destroy = var.environment == "dev" ? true : false
-
-  tags = {
-    Name        = var.vector_bucket_name
-    Environment = var.environment
-    Project     = var.project_name
-    Purpose     = "s3-vector-storage"
-  }
-}
-
-resource "aws_s3_bucket_public_access_block" "vector_store" {
-  bucket = aws_s3_bucket.vector_store.id
-
-  block_public_acls       = true
-  block_public_policy     = true
-  ignore_public_acls      = true
-  restrict_public_buckets = true
-}
