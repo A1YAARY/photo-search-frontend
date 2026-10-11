@@ -11,7 +11,7 @@ export default function GoogleButton({ label = "Continue with Google", testId = 
       type="button"
       onClick={onClick}
       data-testid={testId}
-      className="w-full flex items-center justify-center gap-3 h-12 rounded-full bg-surface-highest text-white font-body text-sm font-medium hover:bg-[#1f2b4d] transition-colors"
+      className="w-full flex items-center justify-center gap-3 h-12 rounded-full bg-surface-highest text-fg font-body text-sm font-medium hover:bg-line transition-colors"
     >
       <FcGoogle className="h-5 w-5" />
       {label}

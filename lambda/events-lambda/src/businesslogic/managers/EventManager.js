@@ -43,6 +43,11 @@ class EventManager {
       throw new InvalidRequestError("Name and Code are required.");
     }
 
+    // The code becomes part of the S3 folder that holds the event's photos.
+    if (!/^[A-Za-z0-9_-]{3,40}$/.test(code)) {
+      throw new InvalidRequestError("Event code must be 3-40 letters, numbers, - or _.");
+    }
+
     if (!/^\d+$/.test(String(userId))) {
       throw new InvalidRequestError("A valid user is required to create an event.");
     }

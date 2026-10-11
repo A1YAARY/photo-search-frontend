@@ -1,6 +1,8 @@
 import { useState, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Camera, Check } from "lucide-react";
+import Logo from "../components/Logo";
+import ThemeToggle from "../components/ThemeToggle";
 import { api, formatApiErrorDetail } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
 import GradientButton from "../components/GradientButton";
@@ -86,45 +88,41 @@ export default function RegisterPage() {
 
   return (
     <div className="relative min-h-screen bg-surface overflow-hidden" data-testid="register-page">
-      <div className="absolute -top-40 -left-40 w-[560px] h-[560px] rounded-full bg-gradient-cta blob" />
-      <div className="absolute top-1/3 -left-20 w-[380px] h-[380px] rounded-full bg-brand-tertiary blob opacity-30" />
 
       <div className="relative z-10 max-w-7xl mx-auto px-6 lg:px-12 py-10">
         <div className="flex items-center justify-between mb-16">
-          <Link to="/" className="flex items-center gap-2 group" data-testid="back-home-link">
-            <span className="h-9 w-9 rounded-xl bg-gradient-cta flex items-center justify-center">
-              <span className="h-3 w-3 rounded-sm bg-surface" />
-            </span>
-            <span className="font-heading font-extrabold text-lg tracking-tight">Eventpix</span>
-          </Link>
-          <Link to="/login" className="text-sm text-brand-primary hover:text-brand-secondary transition-colors" data-testid="go-to-login-link">
-            Already a member? <span className="underline underline-offset-4">Sign in</span>
-          </Link>
+          <Logo testId="back-home-link" />
+          <div className="flex items-center gap-4">
+            <Link to="/login" className="text-sm text-brand-primary hover:text-brand-secondary transition-colors" data-testid="go-to-login-link">
+              <span className="hidden sm:inline">Already a member? </span><span className="underline underline-offset-4">Sign in</span>
+            </Link>
+            <ThemeToggle />
+          </div>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-start">
           <div className="pt-4 lg:pt-16 animate-fade-up">
-            <p className=" tracking-[0.28em] text-xs font-semibold text-brand-tertiary mb-6" data-testid="register-overline">
+            <p className="uppercase tracking-[0.28em] text-xs font-semibold text-brand-tertiary mb-6" data-testid="register-overline">
               Join the network
             </p>
             <h1 className="font-heading font-extrabold text-4xl sm:text-5xl lg:text-[3.5rem] leading-[1.05] tracking-tighter">
               Find yourself in<br />
               <span className="text-gradient">every moment.</span>
             </h1>
-            <p className="mt-8 text-base text-[#a7aac9] max-w-md font-body leading-relaxed">
-              Eventpix uses on-device face recognition to instantly surface photos of you from any event — concerts,
-              weddings, conferences. Upload your selfie once. Discover every moment you were in.
+            <p className="mt-8 text-base text-fg-muted max-w-md font-body leading-relaxed">
+              Eventpix uses face recognition to instantly surface photos of you from any event — concerts,
+              weddings, conferences. Upload a selfie, enter the event code, and discover every moment you were in.
             </p>
 
             <ul className="mt-10 space-y-4">
               {[
-                "Client-side face matching — your selfie never leaves the device",
+                "Your selfie is only used for the search and is deleted right after",
                 "Private vaults per event code",
-                "Download originals in one tap",
+                "Download photos one by one, or all together as a ZIP",
               ].map((t) => (
-                <li key={t} className="flex items-start gap-3 text-sm text-[#c7cae6]">
+                <li key={t} className="flex items-start gap-3 text-sm text-fg-muted">
                   <span className="mt-[3px] h-5 w-5 rounded-full bg-gradient-cta flex items-center justify-center flex-shrink-0">
-                    <Check className="h-3 w-3 text-[#0a0081]" strokeWidth={3} />
+                    <Check className="h-3 w-3 text-brand-onContainer" strokeWidth={3} />
                   </span>
                   <span className="font-body">{t}</span>
                 </li>
@@ -135,7 +133,7 @@ export default function RegisterPage() {
           <form
             onSubmit={onSubmit}
             data-testid="register-form"
-            className="bg-surface-container rounded-[1.5rem] p-8 sm:p-10 shadow-2xl shadow-black/40 animate-fade-up"
+            className="bg-surface-container rounded-[1.5rem] p-8 sm:p-10 shadow-card animate-fade-up"
           >
             <div className="flex items-center gap-5 mb-8">
               <div
@@ -155,7 +153,7 @@ export default function RegisterPage() {
               </div>
               <div className="flex-1">
                 <p className="text-sm font-heading font-semibold">Profile photo</p>
-                <p className="text-xs text-[#8a8fb4] font-body mt-1">
+                <p className="text-xs text-fg-subtle font-body mt-1">
                   Drag & drop, or <span className="text-brand-primary underline">browse</span>. PNG / JPG up to 5MB.
                 </p>
                 {errors.profilePhoto && (
@@ -174,37 +172,37 @@ export default function RegisterPage() {
 
             <div className="grid grid-cols-2 gap-3 mb-3">
               <div>
-                <label className="text-xs text-[#8a8fb4] font-body mb-1 block">First name</label>
+                <label className="text-xs text-fg-subtle font-body mb-1 block">First name</label>
                 <input value={form.firstName} onChange={update("firstName")} className={inputCls(errors.firstName)} placeholder="Ada" data-testid="register-firstName-input" />
                 {errors.firstName && <p className="text-xs text-brand-error mt-1">{errors.firstName}</p>}
               </div>
               <div>
-                <label className="text-xs text-[#8a8fb4] font-body mb-1 block">Last name</label>
+                <label className="text-xs text-fg-subtle font-body mb-1 block">Last name</label>
                 <input value={form.lastName} onChange={update("lastName")} className={inputCls(errors.lastName)} placeholder="Lovelace" data-testid="register-lastName-input" />
                 {errors.lastName && <p className="text-xs text-brand-error mt-1">{errors.lastName}</p>}
               </div>
             </div>
 
             <div className="mb-3">
-              <label className="text-xs text-[#8a8fb4] font-body mb-1 block">Email</label>
+              <label className="text-xs text-fg-subtle font-body mb-1 block">Email</label>
               <input type="email" value={form.email} onChange={update("email")} className={inputCls(errors.email)} placeholder="you@studio.com" data-testid="register-email-input" />
               {errors.email && <p className="text-xs text-brand-error mt-1">{errors.email}</p>}
             </div>
 
             <div className="mb-3">
-              <label className="text-xs text-[#8a8fb4] font-body mb-1 block">Phone number</label>
+              <label className="text-xs text-fg-subtle font-body mb-1 block">Phone number</label>
               <input value={form.phone} onChange={update("phone")} className={inputCls(errors.phone)} placeholder="+1 555 123 4567" data-testid="register-phone-input" />
               {errors.phone && <p className="text-xs text-brand-error mt-1">{errors.phone}</p>}
             </div>
 
             <div className="grid grid-cols-2 gap-3 mb-6">
               <div>
-                <label className="text-xs text-[#8a8fb4] font-body mb-1 block">Password</label>
+                <label className="text-xs text-fg-subtle font-body mb-1 block">Password</label>
                 <input type="password" value={form.password} onChange={update("password")} className={inputCls(errors.password)} placeholder="••••••••" data-testid="register-password-input" />
                 {errors.password && <p className="text-xs text-brand-error mt-1">{errors.password}</p>}
               </div>
               <div>
-                <label className="text-xs text-[#8a8fb4] font-body mb-1 block">Confirm</label>
+                <label className="text-xs text-fg-subtle font-body mb-1 block">Confirm</label>
                 <input type="password" value={form.confirmPassword} onChange={update("confirmPassword")} className={inputCls(errors.confirmPassword)} placeholder="••••••••" data-testid="register-confirmPassword-input" />
                 {errors.confirmPassword && <p className="text-xs text-brand-error mt-1">{errors.confirmPassword}</p>}
               </div>

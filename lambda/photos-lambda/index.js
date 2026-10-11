@@ -29,6 +29,12 @@ export const handler = async (event) => {
       return buildResponse(200, result);
     }
 
+    if (path.endsWith("/usage")) {
+      if (!userEmail) return buildResponse(401, { detail: "Unauthorized" });
+      const result = await photoManager.getUsage({ ...body, userEmail });
+      return buildResponse(200, result);
+    }
+
     if (path.endsWith("/get-screenshots")) {
       const result = await photoManager.getScreenshotUploadUrls(body);
       return buildResponse(200, result);

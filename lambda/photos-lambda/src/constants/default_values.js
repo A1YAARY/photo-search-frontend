@@ -9,4 +9,6 @@ export const config = {
   jwtExpiresIn: "7d",
   frontendUrl: process.env.FRONTEND_URL || "http://localhost:3000",
   databaseUrl: process.env.DATABASE_URL,
+  // Total size of photos one event may hold.
+  eventUploadLimitBytes: Number(process.env.EVENT_UPLOAD_LIMIT_MB || 250) * 1024 * 1024,
 };

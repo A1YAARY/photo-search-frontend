@@ -4,7 +4,18 @@
     <meta charset="utf-8" />
     <link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#060e20" />
+    <meta name="theme-color" content="#0a0a0a" />
+    <script>
+      // Apply the saved/system theme before first paint so there is no light/dark flash.
+      (function () {
+        try {
+          var saved = localStorage.getItem("eventpix-theme");
+          var dark = saved ? saved === "dark" : !window.matchMedia("(prefers-color-scheme: light)").matches;
+          document.documentElement.classList.toggle("dark", dark);
+          document.querySelector('meta[name="theme-color"]').setAttribute("content", dark ? "#0a0a0a" : "#fafaf9");
+        } catch (e) { document.documentElement.classList.add("dark"); }
+      })();
+    </script>
     <meta name="description" content="Eventpix — AI Event Photo Finder" />
     <title>Eventpix — AI Event Photo Finder</title>
   </head>

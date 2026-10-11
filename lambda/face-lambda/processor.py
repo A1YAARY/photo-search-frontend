@@ -17,12 +17,8 @@ def is_image_file(key):
 
 
 def extract_event_code(s3_key):
-    """Keys look like events/photosearch-m-<userEmail>-<eventCode>/<file>.
-    NOTE: userEmail and eventCode are both free-form and hyphen-separated here,
-    so this can only reliably recover the combined suffix, not the eventCode
-    alone, if either value contains hyphens. Upload key format should be
-    revisited (e.g. events/<eventCode>/<userEmail>/<file>) to remove this
-    ambiguity; tracked as a known limitation."""
+    """Keys look like events/photosearch-m-<eventCode>/<file>. Event codes are unique and
+    limited to letters, digits, - and _, so the folder name maps back to exactly one event."""
     parts = s3_key.split("/")
     if len(parts) < 2:
         raise ValueError(f"Invalid S3 key format: {s3_key}")

@@ -2,7 +2,9 @@ import {
   S3Client,
   PutObjectCommand,
   DeleteObjectCommand,
+  ListObjectsV2Command,
 } from "@aws-sdk/client-s3";
+import { createPresignedPost } from "@aws-sdk/s3-presigned-post";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { GetObjectCommand } from "@aws-sdk/client-s3";
 import { v4 as uuidv4 } from "uuid";
@@ -107,4 +109,40 @@ export async function getUploadPresignedUrl(key, contentType, expiresIn = 300) {
     console.error("Upload presigned URL error:", err.message);
     return null;
   }
+}
+
+/**
+ * Presigned POST for a browser upload. Unlike a presigned PUT, S3 itself enforces the
+ * `content-length-range`, so a client can't upload more than the size it declared.
+ * Returns { url, fields }.
+ */
+export async function getUploadPost(key, contentType, maxBytes, expiresIn = 600) {
+  return createPresignedPost(s3, {
+    Bucket: config.s3BucketName,
+    Key: key,
+    Fields: { "Content-Type": contentType },
+    Conditions: [
+      ["content-length-range", 1, maxBytes],
+      ["eq", "$Content-Type", contentType],
+    ],
+    Expires: expiresIn,
+  });
+}
+
+/** Total size in bytes of every object under a prefix. */
+export async function getPrefixUsageBytes(prefix) {
+  let total = 0;
+  let token;
+  do {
+    const out = await s3.send(
+      new ListObjectsV2Command({
+        Bucket: config.s3BucketName,
+        Prefix: prefix,
+        ContinuationToken: token,
+      })
+    );
+    for (const obj of out.Contents ?? []) total += obj.Size ?? 0;
+    token = out.IsTruncated ? out.NextContinuationToken : undefined;
+  } while (token);
+  return total;
 }

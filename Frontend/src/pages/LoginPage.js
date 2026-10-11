@@ -1,14 +1,18 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { Eye, EyeOff } from "lucide-react";
 import { api, formatApiErrorDetail } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
 import GradientButton from "../components/GradientButton";
+import Logo from "../components/Logo";
+import ThemeToggle from "../components/ThemeToggle";
 
 export default function LoginPage() {
   const navigate = useNavigate();
   const { setUser } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -29,28 +33,25 @@ export default function LoginPage() {
 
   return (
     <div className="relative min-h-screen bg-surface overflow-hidden flex items-center justify-center p-6" data-testid="login-page">
-      <div className="absolute inset-0 dots-texture pointer-events-none" />
-      <div className="absolute -z-0 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full bg-gradient-cta blob" />
+      <div className="absolute top-5 right-5 z-20"><ThemeToggle /></div>
 
       <div className="relative z-10 w-full max-w-md">
-        <Link to="/" className="flex items-center gap-2 justify-center mb-8" data-testid="logo-link">
-          <span className="h-9 w-9 rounded-xl bg-gradient-cta flex items-center justify-center">
-            <span className="h-3 w-3 rounded-sm bg-surface" />
-          </span>
-          <span className="font-heading font-extrabold text-xl tracking-tight">Eventpix</span>
-        </Link>
+        <div className="flex justify-center mb-8"><Logo testId="logo-link" /></div>
 
-        <div className="glass-card rounded-[1.5rem] p-8 sm:p-10 shadow-2xl shadow-black/50 animate-fade-up" data-testid="login-card">
-          <p className=" tracking-[0.28em] text-[11px] font-semibold text-brand-tertiary mb-3">Welcome back</p>
+        <div className="glass-card rounded-[1.5rem] p-8 sm:p-10 shadow-card animate-fade-up" data-testid="login-card">
+          <p className="tracking-[0.28em] text-[11px] font-semibold text-brand-tertiary mb-3 uppercase">Welcome back</p>
           <h1 className="font-heading font-extrabold text-3xl sm:text-4xl tracking-tighter leading-[1.05]">
             Sign in to your <span className="text-gradient">moments.</span>
           </h1>
 
-          <form onSubmit={onSubmit} className="mt-8 space-y-3" data-testid="login-form">
+          <form onSubmit={onSubmit} className="mt-8 space-y-4" data-testid="login-form">
             <div>
-              <label className="text-xs text-[#8a8fb4] font-body mb-1 block">Email</label>
+              <label htmlFor="login-email" className="text-xs text-fg-subtle font-body mb-1 block">Email</label>
               <input
+                id="login-email"
                 type="email"
+                autoComplete="email"
+                required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="w-full h-12 px-4 rounded-xl font-body text-sm input-surface"
@@ -59,22 +60,32 @@ export default function LoginPage() {
               />
             </div>
             <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="text-xs text-[#8a8fb4] font-body">Password</label>
-                
+              <label htmlFor="login-password" className="text-xs text-fg-subtle font-body mb-1 block">Password</label>
+              <div className="relative">
+                <input
+                  id="login-password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full h-12 pl-4 pr-12 rounded-xl font-body text-sm input-surface"
+                  placeholder="••••••••"
+                  data-testid="login-password-input"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  className="absolute right-1 top-1 h-10 w-10 rounded-lg text-fg-subtle hover:text-fg flex items-center justify-center"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
               </div>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full h-12 px-4 rounded-xl font-body text-sm input-surface"
-                placeholder="••••••••"
-                data-testid="login-password-input"
-              />
             </div>
 
             {error && (
-              <div className="rounded-xl p-3 input-error">
+              <div className="rounded-xl p-3 input-error" role="alert">
                 <p className="text-sm text-brand-error font-body" data-testid="login-error">{error}</p>
               </div>
             )}
@@ -87,7 +98,7 @@ export default function LoginPage() {
           </form>
         </div>
 
-        <p className="mt-6 text-center text-sm text-[#a7aac9] font-body">
+        <p className="mt-6 text-center text-sm text-fg-muted font-body">
           New here?{" "}
           <Link to="/register" className="text-brand-primary hover:text-brand-secondary underline underline-offset-4" data-testid="go-to-register-link">
             Create an account

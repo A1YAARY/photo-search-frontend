@@ -42,10 +42,10 @@ def deliver_and_remove(event_code, source_key):
             return None
         raise
 
-    url = presigned_get_url(PHOTOS_BUCKET, delivered_key)
+    url = presigned_get_url(PHOTOS_BUCKET, delivered_key, download_name=filename)
     delete_object(PHOTOS_BUCKET, source_key)
 
-    return url
+    return url, filename
 
 
 def lambda_handler(event, context):
@@ -84,8 +84,11 @@ def lambda_handler(event, context):
             chosen = sorted(best_by_photo.values(), key=lambda r: -r["similarity"])[:MAX_RESULTS]
 
             def deliver(row):
-                url = deliver_and_remove(event_code, row["s3_key"])
-                return {"url": url, "similarity": row["similarity"]} if url else None
+                delivered_photo = deliver_and_remove(event_code, row["s3_key"])
+                if not delivered_photo:
+                    return None
+                url, filename = delivered_photo
+                return {"url": url, "filename": filename, "similarity": row["similarity"]}
 
             with ThreadPoolExecutor(max_workers=8) as pool:
                 delivered = list(pool.map(deliver, chosen))
