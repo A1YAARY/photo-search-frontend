@@ -6,7 +6,7 @@ import numpy as np
 from urllib.parse import unquote_plus
 
 from common.face_engine import get_face_embeddings
-from common.dynamo_client import put_face_embedding
+from common.pg_client import put_face_embeddings
 from common.s3_client import download_image
 
 IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png", ".webp")
@@ -54,9 +54,8 @@ def process_s3_record(bucket, key):
             print(f"[NO FACES] {key}")
             return
 
-        for face_index, (_, embedding) in enumerate(faces):
-            face_search_id = put_face_embedding(event_code, key, face_index, embedding)
-            print(f"[STORED] {key} face={face_index} id={face_search_id}")
+        put_face_embeddings(event_code, key, [embedding for _, embedding in faces])
+        print(f"[STORED] {key} faces={len(faces)}")
 
     finally:
         if os.path.exists(image_path):

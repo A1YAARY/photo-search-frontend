@@ -1,42 +1,28 @@
-import dynamoose from "./config/dynamoose.js";
-import { config } from "../constants/default_values.js";
+import { db } from "./config/db.js";
 
-const userSchema = new dynamoose.Schema(
-  {
-    id: {
-      type: String,
-      hashKey: true,
-      required: true,
-    },
-    email: {
-      type: String,
-      required: true,
-      index: {
-        name: "EmailIndex",
-        type: "global",
-      },
-    },
-    password_hash: {
-      type: String,
-      required: true,
-    },
-    name: String,
-    created_at: {
-      type: String,
-      default: () => new Date().toISOString(),
-    },
+const TABLE = "users";
+const isId = (id) => /^\d+$/.test(String(id));
+
+export const UserModel = {
+  async findByEmail(email) {
+    return db(TABLE).where({ email, is_deleted: false }).first();
   },
-  {
-    saveUnknown: true,
-    timestamps: false,
-  }
-);
 
-export default dynamoose.model(
-  config.usersTable,
-  userSchema,
-  {
-    create: false,
-    waitForActive: false,
-  }
-);
+  async findById(id) {
+    if (!isId(id)) return undefined;
+    return db(TABLE).where({ id, is_deleted: false }).first();
+  },
+
+  async create(data) {
+    const [user] = await db(TABLE).insert(data).returning("*");
+    return user;
+  },
+
+  async update(id, data) {
+    const [user] = await db(TABLE)
+      .where({ id })
+      .update({ ...data, updated_at: db.fn.now() })
+      .returning("*");
+    return user;
+  },
+};

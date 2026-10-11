@@ -8,8 +8,5 @@ export const config = {
   jwtSecret: process.env.JWT_SECRET || "default_jwt_secret_dev",
   jwtExpiresIn: "7d",
   frontendUrl: process.env.FRONTEND_URL || "http://localhost:3000",
-  usersTable: process.env.USERS_TABLE || "Users",
-  eventsTable: process.env.EVENTS_TABLE || "Events",
-  photosTable: process.env.PHOTOS_TABLE || "Photos",
-  faceEmbeddingsTable: process.env.FACE_EMBEDDINGS_TABLE || "FaceEmbeddings",
+  databaseUrl: process.env.DATABASE_URL,
 };

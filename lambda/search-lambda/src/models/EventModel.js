@@ -1,57 +1,22 @@
-import dynamoose from "./config/dynamoose.js";
-import { config } from "../constants/default_values.js";
+import { db } from "./config/db.js";
 
-const eventSchema = new dynamoose.Schema(
-  {
-    event_code: {
-      type: String,
-      hashKey: true,
-      required: true,
-    },
-    event_id: {
-      type: String,
-      required: true,
-    },
-    name: {
-      type: String,
-      required: true,
-    },
-    created_by: {
-      type: String,
-      required: true,
-      index: {
-        name: "CreatedByIndex",
-        type: "global",
-      },
-    },
-    bucket_image_count: {
-      type: Number,
-      default: 0,
-    },
-    is_active: {
-      type: Boolean,
-      default: true,
-    },
-    is_deleted: {
-      type: Boolean,
-      default: false,
-    },
-    created_at: {
-      type: String,
-      default: () => new Date().toISOString(),
-    },
+const TABLE = "events";
+const isId = (id) => /^\d+$/.test(String(id));
+
+export const EventModel = {
+  async findByCode(eventCode) {
+    return db(TABLE).where({ event_code: eventCode, is_deleted: false, is_active: true }).first();
   },
-  {
-    saveUnknown: true,
-    timestamps: false,
-  }
-);
 
-export default dynamoose.model(
-  config.eventsTable,
-  eventSchema,
-  {
-    create: false,
-    waitForActive: false,
-  }
-);
+  async findByCreator(userId) {
+    if (!isId(userId)) return [];
+    return db(TABLE)
+      .where({ created_by: userId, is_deleted: false, is_active: true })
+      .orderBy("created_at", "desc");
+  },
+
+  async create(data) {
+    const [event] = await db(TABLE).insert(data).returning("*");
+    return event;
+  },
+};

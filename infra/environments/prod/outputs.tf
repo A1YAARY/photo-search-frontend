@@ -23,5 +23,5 @@ output "photos_bucket_name" {
 }
 
 output "face_lambda_ecr_repository_url" {
-  value = module.lambda.face_lambda_ecr_repository_url
+  value = module.ecr.repository_url
 }

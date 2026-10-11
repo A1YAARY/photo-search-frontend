@@ -4,7 +4,7 @@ import { config } from "./constants/default_values.js";
 export const COOKIE_NAME = "Eventpix_token";
 
 export function createToken(userId) {
-  return jwt.sign({ sub: userId }, config.jwtSecret, {
+  return jwt.sign({ sub: String(userId) }, config.jwtSecret, {
     algorithm: "HS256",
     expiresIn: config.jwtExpiresIn,
   });

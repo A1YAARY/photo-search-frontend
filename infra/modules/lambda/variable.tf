@@ -9,38 +9,6 @@ variable "environment" {
   description = "Target environment (dev/prod)"
 }
 
-variable "users_table_arn" {
-  type = string
-}
-
-variable "users_table_name" {
-  type = string
-}
-
-variable "events_table_arn" {
-  type = string
-}
-
-variable "events_table_name" {
-  type = string
-}
-
-variable "photos_table_arn" {
-  type = string
-}
-
-variable "photos_table_name" {
-  type = string
-}
-
-variable "face_embeddings_table_arn" {
-  type = string
-}
-
-variable "face_embeddings_table_name" {
-  type = string
-}
-
 variable "photos_bucket_arn" {
   type = string
 }
@@ -59,8 +27,19 @@ variable "sqs_queue_arn" {
   description = "ARN of the SQS queue that triggers the photo-processor Lambda"
 }
 
-variable "image_tag" {
+variable "database_url" {
   type        = string
-  description = "Tag to deploy for the face-lambda container image (used by both the photo-processor and selfie-search functions). Build and push the image to the ECR repo (see module outputs) before applying with a new tag."
-  default     = "latest"
+  sensitive   = true
+  description = "Neon Postgres connection string (use the pooled -pooler endpoint)"
+}
+
+variable "jwt_secret" {
+  type        = string
+  sensitive   = true
+  description = "Secret used by auth-lambda to sign JWTs"
+}
+
+variable "face_lambda_image_uri" {
+  type        = string
+  description = "URI (repo:tag) of the face-lambda container image, already pushed. Used by both the photo-processor and selfie-search functions."
 }

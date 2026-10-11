@@ -35,7 +35,9 @@ def get_model():
         name=MODEL_NAME,
         root=MODEL_BASE_PATH,
         providers=["CPUExecutionProvider"],
-        det_size=(640, 640),
+        # Only detection + recognition are used; skipping the landmark and
+        # gender/age models cuts cold-start time and memory substantially.
+        allowed_modules=["detection", "recognition"],
     )
     _face_app.prepare(ctx_id=-1, det_thresh=0.6)
     return _face_app

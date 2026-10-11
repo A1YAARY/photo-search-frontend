@@ -21,6 +21,10 @@ jobs:
     runs-on: ubuntu-latest
     environment: dev
 
+    env:
+      TF_VAR_database_url: ${{ secrets.DATABASE_URL }}
+      TF_VAR_jwt_secret: ${{ secrets.JWT_SECRET }}
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -31,6 +35,15 @@ jobs:
             echo "::error::MODEL_S3_BUCKET is not set. Add it under Settings > Environments > dev > Variables (or Settings > Secrets and variables > Actions > Variables)."
             exit 1
           fi
+
+      - name: Validate required secrets
+        run: |
+          for name in TF_VAR_database_url TF_VAR_jwt_secret; do
+            if [ -z "${!name}" ]; then
+              echo "::error::${name#TF_VAR_} is not set. Add DATABASE_URL (Neon pooled connection string) and JWT_SECRET under Settings > Environments > dev > Secrets."
+              exit 1
+            fi
+          done
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -49,6 +62,17 @@ jobs:
             npm ci --omit=dev --prefix "$dir"
             echo "::endgroup::"
           done
+
+      # Schema changes go in first so the new Lambda code never runs against an old schema.
+      # DATABASE_URL_DIRECT (Neon's non-pooled endpoint) is preferred for DDL; falls back to
+      # DATABASE_URL.
+      - name: Run database migrations
+        working-directory: database
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL_DIRECT || secrets.DATABASE_URL }}
+        run: |
+          npm ci
+          npm run migrate
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
@@ -96,30 +120,9 @@ jobs:
         working-directory: ${{ env.TERRAFORM_DIR }}
         run: terraform validate 
       
-      # The ECR repo has to exist before the image can be pushed, and the image
-      # has to exist before terraform creates the Lambdas that use it. Creating
-      # the repo here (idempotent) lets everything else go in one apply.
-      - name: Ensure ECR repository
-        id: ecr
-        run: |
-          REPO="photo-search-face-${{ env.ENVIRONMENT }}"
-          aws ecr describe-repositories --repository-names "$REPO" >/dev/null 2>&1 || \
-            aws ecr create-repository --repository-name "$REPO" --image-tag-mutability MUTABLE >/dev/null
-          URL=$(aws ecr describe-repositories --repository-names "$REPO" --query 'repositories[0].repositoryUri' --output text)
-          echo "repo_url=$URL" >> "$GITHUB_OUTPUT"
-
-      - name: Login to Amazon ECR
-        uses: aws-actions/amazon-ecr-login@v2
-
-      - name: Build and push face-lambda image
-        uses: docker/build-push-action@v6
-        with:
-          context: lambda/face-lambda
-          push: true
-          tags: ${{ steps.ecr.outputs.repo_url }}:${{ github.sha }}, ${{ steps.ecr.outputs.repo_url }}:latest
-
-      # Single apply: creates/updates everything and points both Lambdas at the
-      # image tag we just pushed.
+      # Single apply: Terraform creates the ECR repo (with its 15-day lifecycle policy),
+      # builds and pushes the face-lambda image tagged with this commit, and points both
+      # Lambdas at it. The runner's Docker daemon does the build.
       - name: Terraform apply
         working-directory: ${{ env.TERRAFORM_DIR }}
         run: terraform apply -auto-approve -input=false -var="image_tag=${{ github.sha }}"

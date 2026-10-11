@@ -85,28 +85,6 @@ resource "aws_iam_role_policy" "lambda_app_policy" {
     Version = "2012-10-17"
     Statement = [
       {
-        Sid    = "DynamoDBAccess"
-        Effect = "Allow"
-        Action = [
-          "dynamodb:GetItem",
-          "dynamodb:PutItem",
-          "dynamodb:UpdateItem",
-          "dynamodb:DeleteItem",
-          "dynamodb:Query",
-          "dynamodb:Scan"
-        ]
-        Resource = [
-          var.users_table_arn,
-          "${var.users_table_arn}/*",
-          var.events_table_arn,
-          "${var.events_table_arn}/*",
-          var.photos_table_arn,
-          "${var.photos_table_arn}/*",
-          var.face_embeddings_table_arn,
-          "${var.face_embeddings_table_arn}/*"
-        ]
-      },
-      {
         Sid    = "S3BucketAccess"
         Effect = "Allow"
         Action = [
@@ -141,7 +119,8 @@ resource "aws_lambda_function" "auth_lambda" {
 
   environment {
     variables = {
-      USERS_TABLE    = var.users_table_name
+      DATABASE_URL   = var.database_url
+      JWT_SECRET     = var.jwt_secret
       S3_BUCKET_NAME = var.photos_bucket_name
     }
   }
@@ -165,7 +144,7 @@ resource "aws_lambda_function" "events_lambda" {
 
   environment {
     variables = {
-      EVENTS_TABLE = var.events_table_name
+      DATABASE_URL = var.database_url
     }
   }
 
@@ -188,7 +167,6 @@ resource "aws_lambda_function" "photos_lambda" {
 
   environment {
     variables = {
-      PHOTOS_TABLE   = var.photos_table_name
       S3_BUCKET_NAME = var.photos_bucket_name
     }
   }
@@ -212,9 +190,8 @@ resource "aws_lambda_function" "search_lambda" {
 
   environment {
     variables = {
-      EVENTS_TABLE          = var.events_table_name
-      FACE_EMBEDDINGS_TABLE = var.face_embeddings_table_name
-      S3_BUCKET_NAME        = var.photos_bucket_name
+      DATABASE_URL   = var.database_url
+      S3_BUCKET_NAME = var.photos_bucket_name
     }
   }
 
@@ -227,21 +204,15 @@ resource "aws_lambda_function" "search_lambda" {
 # ---------------------------------------------------------
 # AI model Lambdas (container images)
 # ---------------------------------------------------------
-# One image holds both handlers (processor + search); the two functions below
-# select theirs with image_config.command.
-# The repo is created by the CI workflow right before the image is pushed
-# (so a single `terraform apply` can create the Lambdas that need that image),
-# hence it is read here rather than managed.
-data "aws_ecr_repository" "face_lambda" {
-  name = "${var.project_name}-face-${var.environment}"
-}
+# One image (built and pushed by the ecr module) holds both handlers; the two functions
+# below select theirs with image_config.command.
+# 5. photo-processor-lambda (SQS-triggered: uploaded photo -> face embeddings -> Postgres/pgvector)
 
-# 5. photo-processor-lambda (SQS-triggered: uploaded photo -> face embeddings -> DynamoDB)
 resource "aws_lambda_function" "photo_processor_lambda" {
   function_name = "${var.project_name}-photo-processor-${var.environment}"
   role          = aws_iam_role.lambda_exec.arn
   package_type  = "Image"
-  image_uri     = "${data.aws_ecr_repository.face_lambda.repository_url}:${var.image_tag}"
+  image_uri     = var.face_lambda_image_uri
   timeout       = 60
   memory_size   = 2048
 
@@ -255,8 +226,8 @@ resource "aws_lambda_function" "photo_processor_lambda" {
 
   environment {
     variables = {
-      FACE_EMBEDDINGS_TABLE = var.face_embeddings_table_name
-      PHOTOS_BUCKET         = var.photos_bucket_name
+      DATABASE_URL  = var.database_url
+      PHOTOS_BUCKET = var.photos_bucket_name
     }
   }
 
@@ -275,11 +246,12 @@ resource "aws_lambda_event_source_mapping" "photo_processor_sqs" {
 }
 
 # 6. selfie-search-lambda (API-triggered: selfie -> embedding -> match -> deliver + delete)
+
 resource "aws_lambda_function" "selfie_search_lambda" {
   function_name = "${var.project_name}-selfie-search-${var.environment}"
   role          = aws_iam_role.lambda_exec.arn
   package_type  = "Image"
-  image_uri     = "${data.aws_ecr_repository.face_lambda.repository_url}:${var.image_tag}"
+  image_uri     = var.face_lambda_image_uri
   timeout       = 30
   memory_size   = 2048
 
@@ -293,8 +265,8 @@ resource "aws_lambda_function" "selfie_search_lambda" {
 
   environment {
     variables = {
-      FACE_EMBEDDINGS_TABLE = var.face_embeddings_table_name
-      PHOTOS_BUCKET         = var.photos_bucket_name
+      DATABASE_URL  = var.database_url
+      PHOTOS_BUCKET = var.photos_bucket_name
     }
   }
 

@@ -3,7 +3,7 @@
 #
 # One image, two Lambda functions. Each function picks its handler through
 # image_config.command in Terraform:
-#   processor.lambda_handler  (SQS-triggered: photo -> face embeddings -> DynamoDB)
+#   processor.lambda_handler  (SQS-triggered: photo -> face embeddings -> Postgres/pgvector)
 #   search.lambda_handler     (API-triggered: selfie -> match -> deliver + delete)
 # This base image bundles the AWS Lambda Runtime Interface Client (RIC).
 FROM public.ecr.aws/lambda/python:3.10
@@ -21,7 +21,7 @@ COPY requirements.txt .
 RUN pip install --upgrade pip
 RUN pip install --no-cache-dir --prefer-binary -r requirements.txt
 
-# Shared helpers (face engine, S3/DynamoDB clients)
+# Shared helpers (face engine, S3 and Postgres clients)
 COPY common ./common
 
 # Model weights baked into the image, used to run face detection/embedding.

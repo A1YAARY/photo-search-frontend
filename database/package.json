@@ -1,0 +1,17 @@
+{
+  "name": "photo-search-database",
+  "version": "1.0.0",
+  "description": "Neon Postgres (pgvector) schema migrations for photo-search",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "migrate": "knex migrate:latest --knexfile knexfile.js",
+    "rollback": "knex migrate:rollback --knexfile knexfile.js",
+    "status": "knex migrate:status --knexfile knexfile.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "knex": "^3.1.0",
+    "pg": "^8.13.0"
+  }
+}

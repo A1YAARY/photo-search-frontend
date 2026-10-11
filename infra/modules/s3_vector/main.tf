@@ -30,3 +30,41 @@ resource "aws_s3_bucket_cors_configuration" "photos" {
   }
 }
 
+
+# Uploaded photos, selfies and delivered copies are temporary. Only these prefixes expire:
+# the bucket also holds profile-photos/ (user avatars) and insightface/ (model weights
+# baked into the Lambda image at build time), which must never be deleted.
+locals {
+  expiring_prefixes = ["events/", "screenshots/", "delivered/"]
+}
+
+resource "aws_s3_bucket_lifecycle_configuration" "photos" {
+  bucket = aws_s3_bucket.photos.id
+  dynamic "rule" {
+    for_each = toset(local.expiring_prefixes)
+
+    content {
+      id     = "expire-${trim(rule.value, "/")}-after-${var.object_expiration_days}-days"
+      status = "Enabled"
+
+      filter {
+        prefix = rule.value
+      }
+
+      expiration {
+        days = var.object_expiration_days
+      }
+    }
+  }
+
+  rule {
+    id     = "abort-incomplete-multipart-uploads"
+    status = "Enabled"
+
+    filter {}
+
+    abort_incomplete_multipart_upload {
+      days_after_initiation = 1
+    }
+  }
+}

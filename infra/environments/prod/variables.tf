@@ -23,3 +23,15 @@ variable "image_tag" {
   description = "Tag of the face-lambda image (processor + search) to deploy"
   default     = "latest"
 }
+
+variable "database_url" {
+  type        = string
+  sensitive   = true
+  description = "Neon Postgres connection string (pooled endpoint) used by the Lambdas"
+}
+
+variable "jwt_secret" {
+  type        = string
+  sensitive   = true
+  description = "Secret used to sign auth JWTs"
+}

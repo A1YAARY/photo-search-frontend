@@ -1,0 +1,27 @@
+variable "project_name" {
+  type        = string
+  description = "Name of the project"
+  default     = "photo-search"
+}
+
+variable "environment" {
+  type        = string
+  description = "Target environment (dev/prod)"
+}
+
+variable "image_tag" {
+  type        = string
+  description = "Tag to build and push (CI passes the commit SHA)"
+  default     = "latest"
+}
+
+variable "source_dir" {
+  type        = string
+  description = "Docker build context: directory with the Dockerfile, code and model weights"
+}
+
+variable "image_expiration_days" {
+  type        = number
+  description = "Days after which pushed images are expired from the repository"
+  default     = 15
+}
