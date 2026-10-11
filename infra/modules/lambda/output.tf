@@ -28,5 +28,5 @@ output "selfie_search_lambda_arn" {
 }
 
 output "face_lambda_ecr_repository_url" {
-  value = aws_ecr_repository.face_lambda.repository_url
+  value = data.aws_ecr_repository.face_lambda.repository_url
 }

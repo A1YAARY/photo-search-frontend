@@ -9,6 +9,7 @@ on:
 env:
   AWS_REGION: ap-south-1
   TERRAFORM_DIR: infra/environments/dev
+  ENVIRONMENT: dev
   # S3 path holding the InsightFace buffalo_l model weights, uploaded once
   # ahead of time with:
   #   aws s3 cp --recursive <local buffalo_l dir> s3://$MODEL_S3_BUCKET/insightface/buffalo_l/
@@ -90,23 +91,17 @@ jobs:
         working-directory: ${{ env.TERRAFORM_DIR }}
         run: terraform validate 
       
-      - name: Terraform plan
-        working-directory: ${{ env.TERRAFORM_DIR }}
-        run: terraform plan
-
-      # ECR repos must exist before we can push images to them, and before
-      # the full apply tries to create Lambdas pointing at an image tag.
-      - name: Terraform apply (ECR repos only)
-        working-directory: ${{ env.TERRAFORM_DIR }}
+      # The ECR repo has to exist before the image can be pushed, and the image
+      # has to exist before terraform creates the Lambdas that use it. Creating
+      # the repo here (idempotent) lets everything else go in one apply.
+      - name: Ensure ECR repository
+        id: ecr
         run: |
-          terraform apply -auto-approve -input=false \
-            -target=module.lambda.aws_ecr_repository.face_lambda
-
-      - name: Terraform output (ECR repo URLs)
-        id: TERRAFORM_ECR
-        working-directory: ${{ env.TERRAFORM_DIR }}
-        run: |
-          echo "face_lambda_repo=$(terraform output -raw face_lambda_ecr_repository_url)" >> "$GITHUB_OUTPUT"
+          REPO="photo-search-face-${{ env.ENVIRONMENT }}"
+          aws ecr describe-repositories --repository-names "$REPO" >/dev/null 2>&1 || \
+            aws ecr create-repository --repository-name "$REPO" --image-tag-mutability MUTABLE >/dev/null
+          URL=$(aws ecr describe-repositories --repository-names "$REPO" --query 'repositories[0].repositoryUri' --output text)
+          echo "repo_url=$URL" >> "$GITHUB_OUTPUT"
 
       - name: Login to Amazon ECR
         uses: aws-actions/amazon-ecr-login@v2
@@ -116,12 +111,11 @@ jobs:
         with:
           context: lambda/face-lambda
           push: true
-          tags: ${{ steps.TERRAFORM_ECR.outputs.face_lambda_repo }}:${{ github.sha }}, ${{ steps.TERRAFORM_ECR.outputs.face_lambda_repo }}:latest
+          tags: ${{ steps.ecr.outputs.repo_url }}:${{ github.sha }}, ${{ steps.ecr.outputs.repo_url }}:latest
 
-      # Full apply: creates/updates everything else and points both Lambdas
-      # at the image tag we just pushed (image_tag defaults to "latest" in
-      # the lambda module; pin to github.sha here for a traceable deploy).
-      - name: Terraform apply (full)
+      # Single apply: creates/updates everything and points both Lambdas at the
+      # image tag we just pushed.
+      - name: Terraform apply
         working-directory: ${{ env.TERRAFORM_DIR }}
         run: terraform apply -auto-approve -input=false -var="image_tag=${{ github.sha }}"
 

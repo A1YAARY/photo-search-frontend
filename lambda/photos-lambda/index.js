@@ -21,9 +21,10 @@ export const handler = async (event) => {
 
     const path = event.path || event.requestContext?.http?.path;
     const body = event.body ? (typeof event.body === "string" ? JSON.parse(event.body) : event.body) : {};
-    const userEmail = event.requestContext?.authorizer?.claims?.email || event.headers?.["x-user-email"] || "user";
+    const userEmail = event.requestContext?.authorizer?.claims?.email || event.headers?.["x-user-email"];
 
     if (path.endsWith("/get-upload-urls")) {
+      if (!userEmail) return buildResponse(401, { detail: "Unauthorized" });
       const result = await photoManager.getUploadUrls({ ...body, userEmail });
       return buildResponse(200, result);
     }

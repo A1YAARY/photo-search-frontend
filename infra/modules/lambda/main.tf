@@ -229,10 +229,11 @@ resource "aws_lambda_function" "search_lambda" {
 # ---------------------------------------------------------
 # One image holds both handlers (processor + search); the two functions below
 # select theirs with image_config.command.
-resource "aws_ecr_repository" "face_lambda" {
-  name                 = "${var.project_name}-face-${var.environment}"
-  image_tag_mutability = "MUTABLE"
-  force_delete         = var.environment == "dev" ? true : false
+# The repo is created by the CI workflow right before the image is pushed
+# (so a single `terraform apply` can create the Lambdas that need that image),
+# hence it is read here rather than managed.
+data "aws_ecr_repository" "face_lambda" {
+  name = "${var.project_name}-face-${var.environment}"
 }
 
 # 5. photo-processor-lambda (SQS-triggered: uploaded photo -> face embeddings -> DynamoDB)
@@ -240,7 +241,7 @@ resource "aws_lambda_function" "photo_processor_lambda" {
   function_name = "${var.project_name}-photo-processor-${var.environment}"
   role          = aws_iam_role.lambda_exec.arn
   package_type  = "Image"
-  image_uri     = "${aws_ecr_repository.face_lambda.repository_url}:${var.image_tag}"
+  image_uri     = "${data.aws_ecr_repository.face_lambda.repository_url}:${var.image_tag}"
   timeout       = 60
   memory_size   = 2048
 
@@ -278,7 +279,7 @@ resource "aws_lambda_function" "selfie_search_lambda" {
   function_name = "${var.project_name}-selfie-search-${var.environment}"
   role          = aws_iam_role.lambda_exec.arn
   package_type  = "Image"
-  image_uri     = "${aws_ecr_repository.face_lambda.repository_url}:${var.image_tag}"
+  image_uri     = "${data.aws_ecr_repository.face_lambda.repository_url}:${var.image_tag}"
   timeout       = 30
   memory_size   = 2048
 
