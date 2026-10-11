@@ -1,8 +1,8 @@
 import os
 import numpy as np
-from insightface.app import FaceAnalysis
 
-MODEL_BASE_PATH = "/tmp/insightface"
+# Baked into the image under the task root (see Dockerfile); /tmp is empty at runtime.
+MODEL_BASE_PATH = os.path.join(os.environ.get("LAMBDA_TASK_ROOT", "/var/task"), "insightface")
 MODEL_NAME = "buffalo_l"
 
 _face_app = None
@@ -15,7 +15,7 @@ def _model_exists_locally():
 
 def get_model():
     """Lazily load InsightFace. The model files are baked into the image
-    at /tmp/insightface/models/buffalo_l by the Dockerfile, so this never
+    under $LAMBDA_TASK_ROOT/insightface/models/buffalo_l by the Dockerfile, so this never
     needs to hit S3 or the network."""
     global _face_app
     if _face_app:
@@ -24,8 +24,12 @@ def get_model():
     if not _model_exists_locally():
         raise RuntimeError(
             f"InsightFace model not found at {MODEL_BASE_PATH}/models/{MODEL_NAME}. "
-            "Make sure the Dockerfile COPYs the model weights into /tmp/insightface/models."
+            "Make sure the Dockerfile COPYs the model weights into ${LAMBDA_TASK_ROOT}/insightface/models."
         )
+
+    # Imported lazily: insightface pulls in matplotlib/onnxruntime, which is slow
+    # enough to blow the 10s init phase on a cold start.
+    from insightface.app import FaceAnalysis
 
     _face_app = FaceAnalysis(
         name=MODEL_NAME,

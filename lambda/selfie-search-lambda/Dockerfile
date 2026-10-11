@@ -20,9 +20,12 @@ RUN pip install --no-cache-dir --prefer-binary -r requirements.txt
 COPY common ./common
 
 # Model weights baked into the image
-COPY models/insightface /tmp/insightface/models/buffalo_l
+# Not under /tmp: Lambda mounts its own empty /tmp at runtime, hiding image contents there.
+COPY models/insightface ${LAMBDA_TASK_ROOT}/insightface/models/buffalo_l
 
 # Function code
 COPY app.py .
+
+ENV MPLCONFIGDIR=/tmp/matplotlib
 
 CMD ["app.lambda_handler"]
