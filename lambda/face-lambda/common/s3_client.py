@@ -1,9 +1,20 @@
+import os
 import tempfile
 from urllib.parse import quote
 import boto3
+from botocore.config import Config
 from botocore.exceptions import ClientError
 
-s3 = boto3.client("s3")
+REGION = os.environ.get("AWS_REGION", "ap-south-1")
+
+# Pin the regional endpoint + SigV4: a bare client can sign presigned URLs for REGION but
+# point them at the global s3.amazonaws.com, which rejects them ("expecting 'us-east-1'").
+s3 = boto3.client(
+    "s3",
+    region_name=REGION,
+    endpoint_url=f"https://s3.{REGION}.amazonaws.com",
+    config=Config(signature_version="s3v4", s3={"addressing_style": "virtual"}),
+)
 
 
 def download_image(bucket, key):

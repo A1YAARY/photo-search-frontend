@@ -10,11 +10,6 @@ env:
   AWS_REGION: ap-south-1
   TERRAFORM_DIR: infra/environments/dev
   ENVIRONMENT: dev
-  # S3 path holding the InsightFace buffalo_l model weights, uploaded once
-  # ahead of time with:
-  #   aws s3 cp --recursive <local buffalo_l dir> s3://$MODEL_S3_BUCKET/insightface/buffalo_l/
-  MODEL_S3_BUCKET: ${{ vars.MODEL_S3_BUCKET }}
-  MODEL_S3_PREFIX: insightface/buffalo_l
 
 jobs:
   deploy:
@@ -28,13 +23,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Validate required config
-        run: |
-          if [ -z "${{ env.MODEL_S3_BUCKET }}" ]; then
-            echo "::error::MODEL_S3_BUCKET is not set. Add it under Settings > Environments > dev > Variables (or Settings > Secrets and variables > Actions > Variables)."
-            exit 1
-          fi
 
       - name: Validate required secrets
         run: |
@@ -81,21 +69,21 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ env.AWS_REGION }}
 
-      # Model weights (~560MB) aren't committed to git. Fetch them from S3
-      # into the exact local path each Dockerfile already COPYs from
+      # Model weights (~280MB zip) aren't committed to git. Fetch them from the
+      # official InsightFace GitHub release into the exact local path the
+      # Dockerfile COPYs from
       # (models/insightface/ -> ${LAMBDA_TASK_ROOT}/insightface/models/buffalo_l).
-      - name: Download InsightFace model weights from S3
+      - name: Download InsightFace model weights from GitHub
         run: |
           for dir in lambda/face-lambda; do
             mkdir -p "$dir/models/insightface"
-            # Only the 5 buffalo_l files InsightFace uses; anything else left in the
-            # prefix (old model.onnx, R50-*) is ignored.
-            aws s3 cp --recursive --no-progress \
-              --exclude "*" \
-              --include "1k3d68.onnx" --include "2d106det.onnx" --include "det_10g.onnx" \
-              --include "genderage.onnx" --include "w600k_r50.onnx" \
-              "s3://${{ env.MODEL_S3_BUCKET }}/${{ env.MODEL_S3_PREFIX }}/" \
-              "$dir/models/insightface/"
+            curl -fsSL --retry 3 -o "$RUNNER_TEMP/buffalo_l.zip" \
+              https://github.com/deepinsight/insightface/releases/download/v0.7/buffalo_l.zip
+            # Only the 5 buffalo_l files InsightFace uses.
+            unzip -o -j "$RUNNER_TEMP/buffalo_l.zip" \
+              1k3d68.onnx 2d106det.onnx det_10g.onnx genderage.onnx w600k_r50.onnx \
+              -d "$dir/models/insightface"
+            rm -f "$RUNNER_TEMP/buffalo_l.zip"
           done
 
       - name: Setup Terraform
@@ -113,16 +101,17 @@ jobs:
 
       - name : Terraform workspace checkout  
         working-directory: ${{env.TERRAFORM_DIR}}
-        run : terraform workspace select dev || terraform workspace new dev    
+        run : terraform workspace select development     
     
       
       - name: Terraform validate
         working-directory: ${{ env.TERRAFORM_DIR }}
         run: terraform validate 
+
+      - name: Terraform plan
+        working-directory: ${{ env.TERRAFORM_DIR }}
+        run: terraform plan
       
-      # Single apply: Terraform creates the ECR repo (with its 15-day lifecycle policy),
-      # builds and pushes the face-lambda image tagged with this commit, and points both
-      # Lambdas at it. The runner's Docker daemon does the build.
       - name: Terraform apply
         working-directory: ${{ env.TERRAFORM_DIR }}
         run: terraform apply -auto-approve -input=false -var="image_tag=${{ github.sha }}"

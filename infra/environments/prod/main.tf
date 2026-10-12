@@ -1,13 +1,13 @@
 module "s3_vector" {
   source = "../../modules/s3_vector"
-  project_name       = var.project_name
+  project_name       = "${var.project_name}-${var.environment}"
   environment        = var.environment
   photos_bucket_name = "${var.project_name}-photos-${var.environment}"
 }
 
 module "cloudfront" {
   source = "../../modules/cloudfront"
-  project_name = var.project_name
+  project_name = "${var.project_name}-${var.environment}"
   environment  = var.environment
   bucket_name  = "${var.project_name}-frontend-${var.environment}"
 }
@@ -15,7 +15,7 @@ module "cloudfront" {
 module "sqs" {
   source = "../../modules/sqs"
 
-  project_name      = var.project_name
+  project_name      = "${var.project_name}-${var.environment}"
   environment       = var.environment
   photos_bucket_arn = module.s3_vector.photos_bucket_arn
 }
@@ -23,7 +23,7 @@ module "sqs" {
 module "ecr" {
   source = "../../modules/ecr"
 
-  project_name = var.project_name
+  project_name = "${var.project_name}-${var.environment}"
   environment  = var.environment
   image_tag    = var.image_tag
   source_dir   = "${path.root}/../../../lambda/face-lambda"
@@ -31,7 +31,7 @@ module "ecr" {
 
 module "lambda" {
   source = "../../modules/lambda"
-  project_name           = var.project_name
+  project_name           = "${var.project_name}-${var.environment}"
   environment            = var.environment
   photos_bucket_arn      = module.s3_vector.photos_bucket_arn
   photos_bucket_name     = module.s3_vector.photos_bucket_name

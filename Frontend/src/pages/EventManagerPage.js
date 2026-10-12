@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import { Link } from "react-router-dom";
 import {
-  Plus, Upload, X, CheckCircle2, ChevronLeft, FolderOpen, Images, AlertCircle, RotateCcw, Ban, Link2, Check, ArrowRight,
+  Plus, Upload, X, CheckCircle2, ChevronLeft, FolderOpen, Images, AlertCircle, RotateCcw, Ban, ArrowRight,
 } from "lucide-react";
 import { api, formatApiErrorDetail } from "../lib/api";
 import { uploadToS3 } from "../lib/upload";
@@ -78,7 +78,7 @@ export default function EventManagerPage() {
   const [uploadedCount, setUploadedCount] = useState(0);
   const abortRef = useRef(null);
 
-  const [copied, setCopied] = useState(false);
+  const [photos, setPhotos] = useState(null); // photos already in the event: [{ key, name, size, url }]
   const filesInput = useRef(null);
   const folderInput = useRef(null);
 
@@ -102,9 +102,21 @@ export default function EventManagerPage() {
     }
   }, []);
 
+  const refreshPhotos = useCallback(async (code) => {
+    try {
+      const { data } = await api.post("/photos/list", { eventCode: code });
+      setPhotos(data.photos || []);
+    } catch {
+      setPhotos([]);
+    }
+  }, []);
+
   useEffect(() => {
-    if (step === 2 && eventCode) refreshUsage(eventCode);
-  }, [step, eventCode, refreshUsage]);
+    if (step === 2 && eventCode) {
+      refreshUsage(eventCode);
+      refreshPhotos(eventCode);
+    }
+  }, [step, eventCode, refreshUsage, refreshPhotos]);
 
   const onCreateEvent = async (e) => {
     e.preventDefault();
@@ -250,6 +262,7 @@ export default function EventManagerPage() {
       setUploading(false);
       abortRef.current = null;
       refreshUsage(eventCode);
+      refreshPhotos(eventCode);
     }
   };
 
@@ -261,17 +274,7 @@ export default function EventManagerPage() {
     setSkipped(0);
     setError("");
     setUsage(null);
-  };
-
-  const shareLink = `${window.location.origin}/dashboard?code=${encodeURIComponent(eventCode)}`;
-  const copyShareLink = async () => {
-    try {
-      await navigator.clipboard.writeText(shareLink);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
-    } catch {
-      window.prompt("Copy this link", shareLink);
-    }
+    setPhotos(null);
   };
 
   const pct = progress.total ? Math.round((progress.loaded / progress.total) * 100) : 0;
@@ -352,14 +355,6 @@ export default function EventManagerPage() {
                 <p className="text-fg-muted mt-1 truncate">{eventName}{expiresAt && <span className="text-fg-subtle"> · {expiryLabel(expiresAt)}</span>}</p>
               </div>
               <div className="flex items-center gap-2 flex-shrink-0">
-                <button
-                  onClick={copyShareLink}
-                  className="h-10 px-4 rounded-full bg-gradient-cta bg-gradient-cta-hover text-brand-onContainer text-sm font-semibold flex items-center gap-2"
-                  title={shareLink}
-                >
-                  {copied ? <Check className="h-4 w-4" /> : <Link2 className="h-4 w-4" />}
-                  {copied ? "Link copied" : "Share with guests"}
-                </button>
                 <button onClick={resetForAnotherEvent} disabled={uploading} className="h-10 px-4 rounded-full text-sm text-fg-muted hover:text-fg hover:bg-surface-high whitespace-nowrap disabled:opacity-50">
                   Change
                 </button>
@@ -481,6 +476,25 @@ export default function EventManagerPage() {
                   <CheckCircle2 className="h-10 w-10 text-brand-success" />
                   <p className="font-heading font-bold text-lg text-brand-success">{uploadedCount} {uploadedCount === 1 ? "photo" : "photos"} uploaded</p>
                   <p className="text-sm text-fg-muted text-center">They&apos;re being processed now. Guests can search with the code <span className="font-bold">{eventCode}</span> in a few moments.</p>
+                </div>
+              )}
+            </div>
+
+            <div className="bg-surface-container rounded-3xl p-6 sm:p-8 space-y-5 shadow-card" data-testid="uploaded-photos">
+              <h2 className="font-heading font-bold text-xl">
+                Uploaded photos{photos && photos.length > 0 && <span className="text-fg-subtle font-medium"> · {photos.length}</span>}
+              </h2>
+              {photos === null ? (
+                <p className="text-sm text-fg-subtle">Loading…</p>
+              ) : photos.length === 0 ? (
+                <p className="text-sm text-fg-subtle">Nothing uploaded to this event yet.</p>
+              ) : (
+                <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2">
+                  {photos.map((p) => (
+                    <a key={p.key} href={p.url} target="_blank" rel="noreferrer" title={`${p.name} · ${formatBytes(p.size)}`} className="block aspect-square rounded-lg overflow-hidden bg-surface-highest">
+                      <img src={p.url} alt={p.name} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                    </a>
+                  ))}
                 </div>
               )}
             </div>
