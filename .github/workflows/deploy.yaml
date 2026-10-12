@@ -99,15 +99,25 @@ jobs:
       - name: Terraform init
         working-directory: ${{ env.TERRAFORM_DIR }}
         run: terraform init -input=false
+      
+      - name : Terraform workspace list  
+        working-directory: ${{env.TERRAFORM_DIR}}
+        run : terraform workspace list
 
-
+      - name : Terraform workspace checkout  
+        working-directory: ${{env.TERRAFORM_DIR}}
+        run : terraform workspace select production      
+    
+      
       - name: Terraform validate
         working-directory: ${{ env.TERRAFORM_DIR }}
         run: terraform validate
 
-      # Single apply: Terraform creates the ECR repo (with its 15-day lifecycle policy),
-      # builds and pushes the face-lambda image tagged with this commit, and points both
-      # Lambdas at it. The runner's Docker daemon does the build.
+      - name: Terraform plan
+        working-directory: ${{ env.TERRAFORM_DIR }}
+        run: terraform plan
+
+       
       - name: Terraform apply
         working-directory: ${{ env.TERRAFORM_DIR }}
         run: terraform apply -auto-approve -input=false -var="image_tag=${{ github.sha }}"
@@ -121,7 +131,7 @@ jobs:
           echo "distribution_id=$(terraform output -raw frontend_cloudfront_distribution_id)" >> "$GITHUB_OUTPUT"
 
       - name: Build frontend
-        working-directory: frontend
+        working-directory: Frontend
         env:
           REACT_APP_API_URL: ${{ steps.tf_out.outputs.api_endpoint }}
         run: |
@@ -129,7 +139,7 @@ jobs:
           npm run build
 
       - name: Deploy frontend to S3
-        run: aws s3 sync frontend/build s3://${{ steps.tf_out.outputs.frontend_bucket }} --delete
+        run: aws s3 sync Frontend/build s3://${{ steps.tf_out.outputs.frontend_bucket }} --delete
 
       - name: Invalidate CloudFront cache
         run: |

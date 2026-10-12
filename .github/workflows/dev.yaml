@@ -113,16 +113,17 @@ jobs:
 
       - name : Terraform workspace checkout  
         working-directory: ${{env.TERRAFORM_DIR}}
-        run : terraform workspace select dev || terraform workspace new dev    
+        run : terraform workspace select development     
     
       
       - name: Terraform validate
         working-directory: ${{ env.TERRAFORM_DIR }}
         run: terraform validate 
+
+      - name: Terraform plan
+        working-directory: ${{ env.TERRAFORM_DIR }}
+        run: terraform plan
       
-      # Single apply: Terraform creates the ECR repo (with its 15-day lifecycle policy),
-      # builds and pushes the face-lambda image tagged with this commit, and points both
-      # Lambdas at it. The runner's Docker daemon does the build.
       - name: Terraform apply
         working-directory: ${{ env.TERRAFORM_DIR }}
         run: terraform apply -auto-approve -input=false -var="image_tag=${{ github.sha }}"
