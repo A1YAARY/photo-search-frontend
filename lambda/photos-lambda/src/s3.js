@@ -129,9 +129,9 @@ export async function getUploadPost(key, contentType, maxBytes, expiresIn = 600)
   });
 }
 
-/** Total size in bytes of every object under a prefix. */
-export async function getPrefixUsageBytes(prefix) {
-  let total = 0;
+/** Every object under a prefix as { key, size, lastModified }. */
+export async function listPrefixObjects(prefix) {
+  const objects = [];
   let token;
   do {
     const out = await s3.send(
@@ -141,8 +141,16 @@ export async function getPrefixUsageBytes(prefix) {
         ContinuationToken: token,
       })
     );
-    for (const obj of out.Contents ?? []) total += obj.Size ?? 0;
+    for (const obj of out.Contents ?? []) {
+      objects.push({ key: obj.Key, size: obj.Size ?? 0, lastModified: obj.LastModified });
+    }
     token = out.IsTruncated ? out.NextContinuationToken : undefined;
   } while (token);
-  return total;
+  return objects;
+}
+
+/** Total size in bytes of every object under a prefix. */
+export async function getPrefixUsageBytes(prefix) {
+  const objects = await listPrefixObjects(prefix);
+  return objects.reduce((sum, obj) => sum + obj.size, 0);
 }

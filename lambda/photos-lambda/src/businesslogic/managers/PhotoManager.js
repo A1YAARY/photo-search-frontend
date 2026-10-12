@@ -1,4 +1,10 @@
-import { getUploadPresignedUrl, getUploadPost, getPrefixUsageBytes } from "../../s3.js";
+import {
+  getUploadPresignedUrl,
+  getUploadPost,
+  getPrefixUsageBytes,
+  listPrefixObjects,
+  getPresignedUrl,
+} from "../../s3.js";
 import { config } from "../../constants/default_values.js";
 import { InvalidRequestError } from "../../errorhandlers/InvalidRequestError.js";
 import { AppError } from "../../errorhandlers/AppError.js";
@@ -18,6 +24,28 @@ class PhotoManager {
     }
     const usedBytes = await getPrefixUsageBytes(eventPrefix(eventCode));
     return { usedBytes, limitBytes: config.eventUploadLimitBytes };
+  }
+
+  /** Photos already uploaded to the event, newest first, each with a 1-hour view URL. */
+  async listPhotos({ eventCode }) {
+    if (!eventCode || !EVENT_CODE_RE.test(eventCode)) {
+      throw new InvalidRequestError("A valid eventCode is required.");
+    }
+    const prefix = eventPrefix(eventCode);
+    const objects = (await listPrefixObjects(prefix)).filter((o) => o.size > 0);
+    objects.sort((a, b) => b.lastModified - a.lastModified);
+
+    const photos = await Promise.all(
+      objects.map(async (o) => ({
+        key: o.key,
+        // keys are "<prefix><timestamp>_<index>_<original name>"
+        name: o.key.slice(prefix.length).replace(/^\d+_\d+_/, ""),
+        size: o.size,
+        uploadedAt: o.lastModified,
+        url: await getPresignedUrl(o.key),
+      }))
+    );
+    return { photos };
   }
 
   async getUploadUrls({ files, eventCode }) {
