@@ -1,6 +1,6 @@
 import { useState, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Camera, Check } from "lucide-react";
+import { Camera, Check, Eye, EyeOff } from "lucide-react";
 import Logo from "../components/Logo";
 import ThemeToggle from "../components/ThemeToggle";
 import { api, formatApiErrorDetail } from "../lib/api";
@@ -14,6 +14,31 @@ const fileToDataUrl = (file) =>
     r.onerror = reject;
     r.readAsDataURL(file);
   });
+
+function PasswordInput({ value, onChange, className, testId, autoComplete }) {
+  const [show, setShow] = useState(false);
+  return (
+    <div className="relative">
+      <input
+        type={show ? "text" : "password"}
+        value={value}
+        onChange={onChange}
+        autoComplete={autoComplete}
+        className={`${className} pr-12`}
+        placeholder="••••••••"
+        data-testid={testId}
+      />
+      <button
+        type="button"
+        onClick={() => setShow((v) => !v)}
+        aria-label={show ? "Hide password" : "Show password"}
+        className="absolute right-1 top-1 h-10 w-10 rounded-lg text-fg-subtle hover:text-fg flex items-center justify-center"
+      >
+        {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+      </button>
+    </div>
+  );
+}
 
 export default function RegisterPage() {
   const navigate = useNavigate();
@@ -207,12 +232,12 @@ export default function RegisterPage() {
             <div className="grid grid-cols-2 gap-3 mb-6">
               <div>
                 <label className="text-xs text-fg-subtle font-body mb-1 block">Password</label>
-                <input type="password" value={form.password} onChange={update("password")} className={inputCls(errors.password)} placeholder="••••••••" data-testid="register-password-input" />
+                <PasswordInput value={form.password} onChange={update("password")} className={inputCls(errors.password)} autoComplete="new-password" testId="register-password-input" />
                 {errors.password && <p className="text-xs text-brand-error mt-1">{errors.password}</p>}
               </div>
               <div>
                 <label className="text-xs text-fg-subtle font-body mb-1 block">Confirm</label>
-                <input type="password" value={form.confirmPassword} onChange={update("confirmPassword")} className={inputCls(errors.confirmPassword)} placeholder="••••••••" data-testid="register-confirmPassword-input" />
+                <PasswordInput value={form.confirmPassword} onChange={update("confirmPassword")} className={inputCls(errors.confirmPassword)} autoComplete="new-password" testId="register-confirmPassword-input" />
                 {errors.confirmPassword && <p className="text-xs text-brand-error mt-1">{errors.confirmPassword}</p>}
               </div>
             </div>

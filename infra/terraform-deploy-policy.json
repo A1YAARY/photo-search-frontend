@@ -130,7 +130,7 @@
                 "ses:TagResource",
                 "ses:UntagResource"
             ],
-            "Resource": "arn:aws:ses:*:*:identity/*"
+            "Resource": "*"
         },
         {
             "Sid": "SesRead",
