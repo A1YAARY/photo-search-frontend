@@ -4,6 +4,9 @@ export const TABLES = {
   USERS: "users",
   EVENTS: "events",
   FACE_EMBEDDINGS: "face_embeddings",
+  LOGIN_OTPS: "login_otps",
+  AUTH_ATTEMPTS: "auth_attempts",
+  BLOCKED_IPS: "blocked_ips",
 };
 
 // Dimension of the InsightFace buffalo_l (w600k_r50) recognition embedding.

@@ -19,6 +19,7 @@ jobs:
     env:
       TF_VAR_database_url: ${{ secrets.DATABASE_URL }}
       TF_VAR_jwt_secret: ${{ secrets.JWT_SECRET }}
+      TF_VAR_ses_from_email: ${{ secrets.SES_FROM_EMAIL }}
 
     steps:
       - name: Checkout
@@ -26,9 +27,9 @@ jobs:
 
       - name: Validate required secrets
         run: |
-          for name in TF_VAR_database_url TF_VAR_jwt_secret; do
+          for name in TF_VAR_database_url TF_VAR_jwt_secret TF_VAR_ses_from_email; do
             if [ -z "${!name}" ]; then
-              echo "::error::${name#TF_VAR_} is not set. Add DATABASE_URL (Neon pooled connection string) and JWT_SECRET under Settings > Environments > dev > Secrets."
+              echo "::error::${name#TF_VAR_} is not set. Add DATABASE_URL (Neon pooled connection string), JWT_SECRET and SES_FROM_EMAIL (sender address for 2FA emails) under Settings > Environments > dev > Secrets."
               exit 1
             fi
           done

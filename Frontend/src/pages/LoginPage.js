@@ -2,19 +2,19 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
 import { api, formatApiErrorDetail } from "../lib/api";
-import { useAuth } from "../context/AuthContext";
 import GradientButton from "../components/GradientButton";
 import Logo from "../components/Logo";
+import OtpStep from "../components/OtpStep";
 import ThemeToggle from "../components/ThemeToggle";
 
 export default function LoginPage() {
   const navigate = useNavigate();
-  const { setUser } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [challenge, setChallenge] = useState(null);
 
   const onSubmit = async (e) => {
     e.preventDefault();
@@ -22,8 +22,7 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       const { data } = await api.post("/auth/login", { email, password });
-      setUser(data);
-      navigate("/dashboard", { replace: true });
+      setChallenge(data);
     } catch (err) {
       setError(formatApiErrorDetail(err.response?.data?.detail) || "Login failed");
     } finally {
@@ -39,6 +38,15 @@ export default function LoginPage() {
         <div className="flex justify-center mb-8"><Logo testId="logo-link" /></div>
 
         <div className="glass-card rounded-[1.5rem] p-8 sm:p-10 shadow-card animate-fade-up" data-testid="login-card">
+          {challenge ? (
+            <OtpStep
+              challenge={challenge}
+              onChallenge={setChallenge}
+              onVerified={() => navigate("/dashboard", { replace: true })}
+              onBack={() => { setChallenge(null); setPassword(""); }}
+            />
+          ) : (
+            <>
           <p className="tracking-[0.28em] text-[11px] font-semibold text-brand-tertiary mb-3 uppercase">Welcome back</p>
           <h1 className="font-heading font-extrabold text-3xl sm:text-4xl tracking-tighter leading-[1.05]">
             Sign in to your <span className="text-gradient">moments.</span>
@@ -96,6 +104,8 @@ export default function LoginPage() {
               </GradientButton>
             </div>
           </form>
+            </>
+          )}
         </div>
 
         <p className="mt-6 text-center text-sm text-fg-muted font-body">

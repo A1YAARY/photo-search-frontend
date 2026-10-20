@@ -48,3 +48,13 @@ variable "event_retention_days" {
   description = "Events older than this many days (events.created_at) are hidden from every API"
   default     = 15
 }
+
+variable "ses_from_email" {
+  type        = string
+  description = "Verified SES sender address for 2FA emails (output of the ses module)"
+}
+
+variable "ses_send_policy_arn" {
+  type        = string
+  description = "ARN of the IAM policy that allows sending from the SES sender (output of the ses module)"
+}

@@ -9,13 +9,11 @@ export function AuthProvider({ children }) {
 
   const updateUserState = (userData) => {
     if (userData && userData.id) {
-      localStorage.setItem("userId", userData.id);
-
-      if (userData.email) localStorage.setItem("userEmail", userData.email);
-      setUser(userData);
+      // The session token comes back only from /auth/verify-otp; keep it out of React state.
+      const { token, ...profile } = userData;
+      if (token) localStorage.setItem("token", token);
+      setUser(profile);
     } else {
-      localStorage.removeItem("userId");
-      localStorage.removeItem("userEmail");
       localStorage.removeItem("token");
       setUser(false);
     }

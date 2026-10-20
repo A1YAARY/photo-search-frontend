@@ -35,3 +35,8 @@ variable "jwt_secret" {
   sensitive   = true
   description = "Secret used to sign auth JWTs"
 }
+
+variable "ses_from_email" {
+  type        = string
+  description = "Verified SES sender for 2FA code emails"
+}

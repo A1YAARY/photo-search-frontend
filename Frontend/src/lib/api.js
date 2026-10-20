@@ -18,22 +18,13 @@ export const api = axios.create({
   },
 });
 
-// Request Interceptor: Attach stored Auth Tokens / User Headers if available
+// Request Interceptor: attach the session JWT issued after the email-code step.
+// The backend derives the user's identity from this token only.
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem("token");
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
-    }
-    const userId = localStorage.getItem("userId");
-    if (userId) {
-      config.headers["x-user-id"] = userId;
-    }
-    // photos-lambda builds the S3 event folder from this, so it must match the
-    // email used when searching (see DashboardPage onSearch).
-    const userEmail = localStorage.getItem("userEmail");
-    if (userEmail) {
-      config.headers["x-user-email"] = userEmail;
     }
     return config;
   },
@@ -47,8 +38,6 @@ api.interceptors.response.use(
     if (error.response && error.response.status === 401) {
       // Clear invalid session tokens if 401 Unauthorized
       localStorage.removeItem("token");
-      localStorage.removeItem("userId");
-      localStorage.removeItem("userEmail");
     }
     return Promise.reject(error);
   }

@@ -1,4 +1,5 @@
 import { photoManager } from "./src/businesslogic/managers/PhotoManager.js";
+import { getSession } from "./src/auth.js";
 import { ErrorHandler } from "./src/errorhandlers/ErrorHandler.js";
 
 function buildResponse(statusCode, body) {
@@ -21,7 +22,7 @@ export const handler = async (event) => {
 
     const path = event.path || event.requestContext?.http?.path;
     const body = event.body ? (typeof event.body === "string" ? JSON.parse(event.body) : event.body) : {};
-    const userEmail = event.requestContext?.authorizer?.claims?.email || event.headers?.["x-user-email"];
+    const userEmail = getSession(event)?.email;
 
     if (path.endsWith("/get-upload-urls")) {
       if (!userEmail) return buildResponse(401, { detail: "Unauthorized" });

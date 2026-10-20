@@ -77,6 +77,12 @@ resource "aws_iam_role_policy" "lambda_sqs_policy" {
   })
 }
 
+# SES send permission comes from the ses module (see modules/ses)
+resource "aws_iam_role_policy_attachment" "lambda_ses_send" {
+  role       = aws_iam_role.lambda_exec.name
+  policy_arn = var.ses_send_policy_arn
+}
+
 resource "aws_iam_role_policy" "lambda_app_policy" {
   name = "${var.project_name}-lambda-policy-${var.environment}"
   role = aws_iam_role.lambda_exec.id
@@ -122,6 +128,7 @@ resource "aws_lambda_function" "auth_lambda" {
       DATABASE_URL   = var.database_url
       JWT_SECRET     = var.jwt_secret
       S3_BUCKET_NAME = var.photos_bucket_name
+      SES_FROM_EMAIL = var.ses_from_email
     }
   }
 
@@ -145,6 +152,7 @@ resource "aws_lambda_function" "events_lambda" {
   environment {
     variables = {
       DATABASE_URL         = var.database_url
+      JWT_SECRET           = var.jwt_secret
       EVENT_RETENTION_DAYS = tostring(var.event_retention_days)
     }
   }
@@ -169,6 +177,7 @@ resource "aws_lambda_function" "photos_lambda" {
   environment {
     variables = {
       S3_BUCKET_NAME = var.photos_bucket_name
+      JWT_SECRET     = var.jwt_secret
     }
   }
 
@@ -304,6 +313,12 @@ resource "aws_apigatewayv2_stage" "default" {
   api_id      = aws_apigatewayv2_api.http_api.id
   name        = "$default"
   auto_deploy = true
+
+  # Coarse flood protection in front of every lambda (per-IP login blocking lives in auth-lambda).
+  default_route_settings {
+    throttling_burst_limit = 50
+    throttling_rate_limit  = 25
+  }
 }
 
 # Integrations

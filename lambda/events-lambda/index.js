@@ -1,4 +1,5 @@
 import { eventManager } from "./src/businesslogic/managers/EventManager.js";
+import { getSession } from "./src/auth.js";
 import { ErrorHandler } from "./src/errorhandlers/ErrorHandler.js";
 
 function buildResponse(statusCode, body) {
@@ -23,7 +24,7 @@ export const handler = async (event) => {
     const path = event.path || event.requestContext?.http?.path;
     const pathParameters = event.pathParameters || {};
     const body = event.body ? (typeof event.body === "string" ? JSON.parse(event.body) : event.body) : {};
-    const userId = event.requestContext?.authorizer?.claims?.sub || event.headers?.["x-user-id"];
+    const userId = getSession(event)?.sub;
 
     if (pathParameters.proxy && httpMethod === "GET") {
       const eventData = await eventManager.getEventByCode(pathParameters.proxy);

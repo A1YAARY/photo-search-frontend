@@ -1,23 +1,31 @@
 import { authManager } from "./src/businesslogic/managers/AuthManager.js";
 import { ErrorHandler } from "./src/errorhandlers/ErrorHandler.js";
-import { createToken, COOKIE_NAME } from "./src/jwt.js";
+import { createToken, verifySessionToken, tokenFromEvent, sessionCookie, COOKIE_NAME } from "./src/jwt.js";
 
 function buildResponse(statusCode, body, cookies = []) {
-  const headers = {
-    "content-type": "application/json",
-    "access-control-allow-origin": "*",
-    "access-control-allow-credentials": "true",
-  };
-
-  if (cookies.length > 0) {
-    headers["set-cookie"] = cookies.join("; ");
-  }
-
-  return {
+  const response = {
     statusCode,
-    headers,
+    headers: {
+      "content-type": "application/json",
+      "access-control-allow-origin": "*",
+      "access-control-allow-credentials": "true",
+    },
     body: typeof body === "string" ? body : JSON.stringify(body),
   };
+
+  // HTTP API (payload v2) wants cookies as an array, not a set-cookie header.
+  if (cookies.length > 0) response.cookies = cookies;
+  return response;
+}
+
+// Only API Gateway's own view of the caller is trusted; X-Forwarded-For is client-controlled.
+const clientIp = (event) =>
+  event.requestContext?.http?.sourceIp || event.requestContext?.identity?.sourceIp || "unknown";
+
+/** A completed login/registration: issue the real session. */
+function sessionResponse(statusCode, user) {
+  const token = createToken(user);
+  return buildResponse(statusCode, { ...user, token }, [sessionCookie(token)]);
 }
 
 export const handler = async (event) => {
@@ -29,32 +37,36 @@ export const handler = async (event) => {
     const httpMethod = event.httpMethod || event.requestContext?.http?.method;
     const path = event.path || event.requestContext?.http?.path;
     const body = event.body ? (typeof event.body === "string" ? JSON.parse(event.body) : event.body) : {};
+    const ip = clientIp(event);
 
     if (path.endsWith("/register") && httpMethod === "POST") {
-      const user = await authManager.register(body);
-      const token = createToken(user.id);
-      const cookieStr = `${COOKIE_NAME}=${token}; Path=/; HttpOnly; SameSite=Lax`;
-      return buildResponse(201, user, [cookieStr]);
+      return buildResponse(202, await authManager.register(body));
     }
 
     if (path.endsWith("/login") && httpMethod === "POST") {
-      const user = await authManager.login(body);
-      const token = createToken(user.id);
-      const cookieStr = `${COOKIE_NAME}=${token}; Path=/; HttpOnly; SameSite=Lax`;
-      return buildResponse(200, user, [cookieStr]);
+      return buildResponse(200, await authManager.login(body, ip));
+    }
+
+    if (path.endsWith("/verify-otp") && httpMethod === "POST") {
+      return sessionResponse(200, await authManager.verifyOtp(body, ip));
+    }
+
+    if (path.endsWith("/resend-otp") && httpMethod === "POST") {
+      return buildResponse(200, await authManager.resendOtp(body, ip));
     }
 
     if (path.endsWith("/logout") && httpMethod === "POST") {
-      const cookieStr = `${COOKIE_NAME}=; Path=/; HttpOnly; Max-Age=0`;
+      const cookieStr = `${COOKIE_NAME}=; Path=/; HttpOnly; Secure; SameSite=None; Max-Age=0`;
       return buildResponse(200, { message: "Logged out" }, [cookieStr]);
     }
 
     if (path.endsWith("/me") && httpMethod === "GET") {
-      const userId = event.requestContext?.authorizer?.claims?.sub || event.headers?.["x-user-id"];
-      if (!userId) {
+      const token = tokenFromEvent(event);
+      const claims = token ? verifySessionToken(token) : null;
+      if (!claims) {
         return buildResponse(401, { detail: "Unauthorized" });
       }
-      const user = await authManager.getUserById(userId);
+      const user = await authManager.getUserById(claims.sub);
       return buildResponse(200, user);
     }
 

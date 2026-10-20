@@ -4,7 +4,7 @@ import { Camera, Check } from "lucide-react";
 import Logo from "../components/Logo";
 import ThemeToggle from "../components/ThemeToggle";
 import { api, formatApiErrorDetail } from "../lib/api";
-import { useAuth } from "../context/AuthContext";
+import OtpStep from "../components/OtpStep";
 import GradientButton from "../components/GradientButton";
 
 const fileToDataUrl = (file) =>
@@ -17,7 +17,6 @@ const fileToDataUrl = (file) =>
 
 export default function RegisterPage() {
   const navigate = useNavigate();
-  const { setUser } = useAuth();
   const fileInput = useRef(null);
   const [dragging, setDragging] = useState(false);
   const [preview, setPreview] = useState(null);
@@ -28,6 +27,7 @@ export default function RegisterPage() {
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState("");
+  const [challenge, setChallenge] = useState(null);
 
   const update = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
@@ -74,8 +74,7 @@ export default function RegisterPage() {
         password: form.password,
         profilePhoto: preview,
       });
-      setUser(data);
-      navigate("/dashboard", { replace: true });
+      setChallenge(data);
     } catch (err) {
       setServerError(formatApiErrorDetail(err.response?.data?.detail) || "Registration failed");
     } finally {
@@ -130,6 +129,16 @@ export default function RegisterPage() {
             </ul>
           </div>
 
+          {challenge ? (
+            <div className="bg-surface-container rounded-[1.5rem] p-8 sm:p-10 shadow-card animate-fade-up">
+              <OtpStep
+                challenge={challenge}
+                onChallenge={setChallenge}
+                onVerified={() => navigate("/dashboard", { replace: true })}
+                onBack={() => setChallenge(null)}
+              />
+            </div>
+          ) : (
           <form
             onSubmit={onSubmit}
             data-testid="register-form"
@@ -218,6 +227,7 @@ export default function RegisterPage() {
               Create account
             </GradientButton>
           </form>
+          )}
         </div>
       </div>
     </div>
