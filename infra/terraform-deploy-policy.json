@@ -106,6 +106,46 @@
             "Resource": "arn:aws:iam::*:role/photo-search-*"
         },
         {
+            "Sid": "IamManagedPolicyForSes",
+            "Effect": "Allow",
+            "Action": [
+                "iam:CreatePolicy",
+                "iam:DeletePolicy",
+                "iam:GetPolicy",
+                "iam:GetPolicyVersion",
+                "iam:ListPolicyVersions",
+                "iam:CreatePolicyVersion",
+                "iam:DeletePolicyVersion",
+                "iam:TagPolicy",
+                "iam:UntagPolicy"
+            ],
+            "Resource": "arn:aws:iam::*:policy/photo-search-*"
+        },
+        {
+            "Sid": "SesSenderIdentity",
+            "Effect": "Allow",
+            "Action": [
+                "ses:VerifyEmailIdentity",
+                "ses:DeleteIdentity",
+                "ses:TagResource",
+                "ses:UntagResource"
+            ],
+            "Resource": "arn:aws:ses:*:*:identity/*"
+        },
+        {
+            "Sid": "SesRead",
+            "Effect": "Allow",
+            "Action": [
+                "ses:GetIdentityVerificationAttributes",
+                "ses:GetIdentityDkimAttributes",
+                "ses:GetIdentityNotificationAttributes",
+                "ses:GetIdentityMailFromDomainAttributes",
+                "ses:ListIdentities",
+                "ses:ListTagsForResource"
+            ],
+            "Resource": "*"
+        },
+        {
             "Sid": "Logs",
             "Effect": "Allow",
             "Action": [
