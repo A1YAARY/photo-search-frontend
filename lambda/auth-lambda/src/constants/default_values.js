@@ -11,8 +11,13 @@ export const config = {
   frontendUrl: process.env.FRONTEND_URL || "http://localhost:3000",
   databaseUrl: process.env.DATABASE_URL,
 
-  // Email 2FA. SES_FROM_EMAIL must be a verified SES identity.
-  sesFromEmail: process.env.SES_FROM_EMAIL,
+  // Email 2FA via SMTP (for Gmail, use an App Password, never the account password).
+  smtpHost: process.env.SMTP_HOST,
+  smtpPort: Number(process.env.SMTP_PORT || 465),
+  smtpSecure: process.env.SMTP_SECURE !== "false",
+  smtpUser: process.env.SMTP_USER,
+  smtpPass: process.env.SMTP_PASS,
+  emailFrom: process.env.EMAIL_FROM || process.env.SMTP_USER,
   // Local dev only: log the code instead of sending an email.
   otpDevLog: process.env.OTP_DEV_LOG === "true",
   otpTtlMinutes: Number(process.env.OTP_TTL_MINUTES || 10),

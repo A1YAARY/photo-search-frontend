@@ -36,7 +36,21 @@ variable "jwt_secret" {
   description = "Secret used to sign auth JWTs"
 }
 
-variable "ses_from_email" {
-  type        = string
-  description = "Verified SES sender for 2FA code emails"
+variable "smtp_host" { type = string }
+variable "smtp_port" {
+  type    = number
+  default = 465
 }
+variable "smtp_secure" {
+  type    = bool
+  default = true
+}
+variable "smtp_user" {
+  type      = string
+  sensitive = true
+}
+variable "smtp_pass" {
+  type      = string
+  sensitive = true
+}
+variable "email_from" { type = string }

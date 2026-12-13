@@ -19,7 +19,12 @@ jobs:
     env:
       TF_VAR_database_url: ${{ secrets.DATABASE_URL }}
       TF_VAR_jwt_secret: ${{ secrets.JWT_SECRET }}
-      TF_VAR_ses_from_email: ${{ secrets.SES_FROM_EMAIL }}
+      TF_VAR_smtp_host: ${{ secrets.SMTP_HOST }}
+      TF_VAR_smtp_port: ${{ secrets.SMTP_PORT || 465 }}
+      TF_VAR_smtp_secure: ${{ secrets.SMTP_SECURE || 'true' }}
+      TF_VAR_smtp_user: ${{ secrets.SMTP_USER }}
+      TF_VAR_smtp_pass: ${{ secrets.SMTP_PASS }}
+      TF_VAR_email_from: ${{ secrets.EMAIL_FROM }}
 
     steps:
       - name: Checkout
@@ -27,9 +32,9 @@ jobs:
 
       - name: Validate required secrets
         run: |
-          for name in TF_VAR_database_url TF_VAR_jwt_secret TF_VAR_ses_from_email; do
+          for name in TF_VAR_database_url TF_VAR_jwt_secret TF_VAR_smtp_host TF_VAR_smtp_user TF_VAR_smtp_pass TF_VAR_email_from; do
             if [ -z "${!name}" ]; then
-              echo "::error::${name#TF_VAR_} is not set. Add DATABASE_URL (Neon pooled connection string), JWT_SECRET and SES_FROM_EMAIL (sender address for 2FA emails) under Settings > Environments > production > Secrets."
+              echo "::error::${name#TF_VAR_} is not set. Add the required database, JWT, and SMTP secrets under Settings > Environments > production > Secrets."
               exit 1
             fi
           done

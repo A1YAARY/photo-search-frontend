@@ -77,12 +77,6 @@ resource "aws_iam_role_policy" "lambda_sqs_policy" {
   })
 }
 
-# SES send permission comes from the ses module (see modules/ses)
-resource "aws_iam_role_policy_attachment" "lambda_ses_send" {
-  role       = aws_iam_role.lambda_exec.name
-  policy_arn = var.ses_send_policy_arn
-}
-
 resource "aws_iam_role_policy" "lambda_app_policy" {
   name = "${var.project_name}-lambda-policy-${var.environment}"
   role = aws_iam_role.lambda_exec.id
@@ -128,7 +122,12 @@ resource "aws_lambda_function" "auth_lambda" {
       DATABASE_URL   = var.database_url
       JWT_SECRET     = var.jwt_secret
       S3_BUCKET_NAME = var.photos_bucket_name
-      SES_FROM_EMAIL = var.ses_from_email
+      SMTP_HOST      = var.smtp_host
+      SMTP_PORT      = tostring(var.smtp_port)
+      SMTP_SECURE    = tostring(var.smtp_secure)
+      SMTP_USER      = var.smtp_user
+      SMTP_PASS      = var.smtp_pass
+      EMAIL_FROM     = var.email_from
     }
   }
 

@@ -49,12 +49,15 @@ variable "event_retention_days" {
   default     = 15
 }
 
-variable "ses_from_email" {
-  type        = string
-  description = "Verified SES sender address for 2FA emails (output of the ses module)"
+variable "smtp_host" { type = string }
+variable "smtp_port" { type = number }
+variable "smtp_secure" { type = bool }
+variable "smtp_user" {
+  type      = string
+  sensitive = true
 }
-
-variable "ses_send_policy_arn" {
-  type        = string
-  description = "ARN of the IAM policy that allows sending from the SES sender (output of the ses module)"
+variable "smtp_pass" {
+  type      = string
+  sensitive = true
 }
+variable "email_from" { type = string }

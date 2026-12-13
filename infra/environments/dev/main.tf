@@ -25,14 +25,6 @@ module "ecr" {
   source_dir   = "${path.root}/../../../lambda/face-lambda"
 }
 
-module "ses" {
-  source = "../../modules/ses"
-
-  project_name = "${var.project_name}-${var.environment}"
-  environment  = var.environment
-  from_email   = var.ses_from_email
-}
-
 module "lambda" {
   source                = "../../modules/lambda"
   project_name          = "${var.project_name}-${var.environment}"
@@ -42,8 +34,12 @@ module "lambda" {
   sqs_queue_arn         = module.sqs.queue_arn
   database_url          = var.database_url
   jwt_secret            = var.jwt_secret
-  ses_from_email        = module.ses.from_email
-  ses_send_policy_arn   = module.ses.send_email_policy_arn
+  smtp_host             = var.smtp_host
+  smtp_port             = var.smtp_port
+  smtp_secure           = var.smtp_secure
+  smtp_user             = var.smtp_user
+  smtp_pass             = var.smtp_pass
+  email_from            = var.email_from
   face_lambda_image_uri = module.ecr.image_uri
   allowed_origins       = ["http://localhost:3000"]
 
